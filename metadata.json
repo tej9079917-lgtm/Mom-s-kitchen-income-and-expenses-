@@ -1,0 +1,8 @@
+{
+  "name": "Mom's Kitchen",
+  "description": "Restaurant sales, expenditure, customer credit tabs, monthly profit analytics, and Google Sheets sync manager.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
