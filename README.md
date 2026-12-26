@@ -12,13 +12,20 @@ A cross-platform restaurant management suite built for **Android** (Kotlin, Jetp
 - **Monthly Analytics**: Month/year selector with automatic total earnings, expenditure, net profit, profit margin percentage, transaction counts, and expense breakdown by category.
 - **Google Sheets Sync & CSV Backup**: Bi-directional startup merge sync, manual push/pull against your Google Apps Script Web App URL, live sheet viewer shortcut, and CSV backup export.
 
+## Automatic Releases (Android & Windows)
+
+Every push to `main` (or a manual run from **Actions → Auto Release (Android + Windows) → Run workflow**) automatically builds both platforms in parallel and updates the rolling **`latest`** GitHub Release with all three installers:
+
+- **`MomsKitchen-Android-Latest.apk`** — Signed Android release APK ready to install on phones and tablets.
+- **`MomsKitchen-Windows-Setup.exe`** — Full Windows NSIS installer with Desktop and Start Menu shortcuts.
+- **`MomsKitchen-Windows-Portable.exe`** — Portable Windows `.exe` that runs directly with no installation required.
+
 ## Running on Windows
 
-### Option 1: Instant Offline Desktop App (No Install Required)
+### Option 1: Download from GitHub Releases (Recommended)
+1. Open the repository's **Releases** page and select **Mom's Kitchen — Latest Release**.
+2. Download either **`MomsKitchen-Windows-Setup.exe`** (installer) or **`MomsKitchen-Windows-Portable.exe`** (portable).
+
+### Option 2: Instant Offline Desktop App (No Install Required)
 1. Open the `windows/` folder on your Windows PC.
 2. Double-click **`Start-Moms-Kitchen.bat`** to launch Mom's Kitchen in a standalone desktop window (or open `windows/index.html` in Microsoft Edge / Chrome).
-
-### Option 2: Windows Installer & Portable `.exe` (GitHub Actions)
-1. Push this repository to GitHub.
-2. Open the **Actions** tab → **Build Windows Desktop (.exe)** → **Run workflow** (or push a `v*` tag to attach the `.exe` files directly to a GitHub Release).
-3. Download `MomsKitchen-Windows-EXE` from the workflow artifacts (includes both the NSIS Setup installer and Portable `.exe`).

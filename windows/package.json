@@ -41,6 +41,7 @@
       ]
     },
     "nsis": {
+      "artifactName": "MomsKitchen-Windows-Setup.exe",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
@@ -48,7 +49,7 @@
       "shortcutName": "Mom's Kitchen"
     },
     "portable": {
-      "artifactName": "MomsKitchen-v${version}-Windows-Portable.exe"
+      "artifactName": "MomsKitchen-Windows-Portable.exe"
     }
   }
 }
