@@ -53,7 +53,7 @@ class MomsKitchenRepository(
         prefs.edit().putString(KEY_SCRIPT_URL, url.trim()).apply()
     }
 
-    suspend fun addSale(date: String, product: String, qty: Int, amount: Double) {
+    suspend fun addSale(date: String, time: String, product: String, qty: Int, amount: Double) {
         val entity = TransactionEntity(
             id = System.currentTimeMillis(),
             type = "sale",
@@ -61,7 +61,8 @@ class MomsKitchenRepository(
             product = product.trim(),
             qty = qty.coerceAtLeast(1),
             amount = amount,
-            category = null
+            category = null,
+            time = time.trim().ifBlank { GoogleSheetsSyncClient.currentTimeString() }
         )
         transactionDao.insert(entity)
     }
@@ -121,7 +122,8 @@ class MomsKitchenRepository(
                 product = "Tab Payment (${balance.name} - ${balance.product})",
                 qty = balance.qty,
                 amount = paidAmt,
-                category = null
+                category = null,
+                time = GoogleSheetsSyncClient.currentTimeString()
             )
         )
         return balance
@@ -146,7 +148,8 @@ class MomsKitchenRepository(
                 product = "Partial Tab Payment (${balance.name})",
                 qty = 1,
                 amount = actualPaid,
-                category = null
+                category = null,
+                time = GoogleSheetsSyncClient.currentTimeString()
             )
         )
         return updated to actualPaid
@@ -234,14 +237,15 @@ class MomsKitchenRepository(
             val tx = transactionDao.getAllOnce()
             val bal = balanceDao.getAllOnce()
             val sb = StringBuilder()
-            sb.append("Type,Date,Name/Product,Quantity,Amount/Status\n")
+            sb.append("Type,Date,Time,Name/Product,Quantity,Amount/Status\n")
             tx.forEach { t ->
                 val safeProduct = t.product.replace("\"", "\"\"")
-                sb.append("${t.type},${t.date},\"$safeProduct\",${t.qty},${t.amount}\n")
+                val timeCol = t.time.orEmpty()
+                sb.append("${t.type},${t.date},$timeCol,\"$safeProduct\",${t.qty},${t.amount}\n")
             }
             bal.forEach { b ->
                 val safeDesc = "${b.name} - ${b.product}".replace("\"", "\"\"")
-                sb.append("Balance,${b.date},\"$safeDesc\",${b.qty},${b.amount} (${b.status})\n")
+                sb.append("Balance,${b.date},,\"$safeDesc\",${b.qty},${b.amount} (${b.status})\n")
             }
 
             val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }

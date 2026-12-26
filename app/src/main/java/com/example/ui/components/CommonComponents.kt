@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.Wallet
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material.icons.outlined.Wallet
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
@@ -54,7 +56,9 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,10 +83,20 @@ import com.example.ui.SyncVisualStatus
 import com.example.ui.theme.KitchenColors
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 fun formatLe(amount: Double): String = String.format(Locale.US, "Le %.2f", amount)
+
+fun formatDisplayTime(time24: String?): String? {
+    if (time24.isNullOrBlank()) return null
+    return runCatching {
+        LocalTime.parse(time24.trim(), DateTimeFormatter.ofPattern("HH:mm", Locale.US))
+            .format(DateTimeFormatter.ofPattern("hh:mm a", Locale.US))
+    }.getOrElse { time24.trim() }
+}
 
 @Composable
 fun MomsKitchenTopBar(
@@ -490,5 +504,102 @@ fun DatePickerField(
         ) {
             DatePicker(state = state)
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimePickerField(
+    label: String,
+    time24: String,
+    onTimeSelected: (String) -> Unit,
+    accentColor: Color,
+    testTag: String,
+    modifier: Modifier = Modifier
+) {
+    var showPicker by remember { mutableStateOf(false) }
+    val displayTime = remember(time24) { formatDisplayTime(time24) ?: time24 }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = KitchenColors.Slate600,
+            modifier = Modifier.padding(bottom = 6.dp)
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(KitchenColors.Slate50)
+                .border(BorderStroke(1.dp, KitchenColors.Slate200), RoundedCornerShape(12.dp))
+                .clickable { showPicker = true }
+                .padding(horizontal = 12.dp, vertical = 12.dp)
+                .testTag(testTag),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = displayTime,
+                style = MaterialTheme.typography.bodyLarge,
+                color = KitchenColors.Slate900,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Icon(
+                imageVector = Icons.Filled.Schedule,
+                contentDescription = "Select Sale Time",
+                tint = accentColor,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+
+    if (showPicker) {
+        val parsed = remember(time24) {
+            runCatching {
+                LocalTime.parse(time24, DateTimeFormatter.ofPattern("HH:mm", Locale.US))
+            }.getOrElse { LocalTime.now() }
+        }
+        val state = rememberTimePickerState(
+            initialHour = parsed.hour,
+            initialMinute = parsed.minute,
+            is24Hour = false
+        )
+        AlertDialog(
+            onDismissRequest = { showPicker = false },
+            title = {
+                Text(
+                    text = "Select Sale Time",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = KitchenColors.Slate900
+                )
+            },
+            text = {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    TimePicker(state = state)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val formatted = String.format(Locale.US, "%02d:%02d", state.hour, state.minute)
+                        onTimeSelected(formatted)
+                        showPicker = false
+                    }
+                ) {
+                    Text("OK", color = accentColor)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }) {
+                    Text("Cancel", color = KitchenColors.Slate600)
+                }
+            }
+        )
     }
 }

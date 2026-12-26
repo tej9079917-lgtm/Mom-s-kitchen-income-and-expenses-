@@ -41,13 +41,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -81,7 +81,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun KitchenModalSheet(
+internal fun KitchenModalSheet(
     onDismiss: () -> Unit,
     content: @Composable () -> Unit
 ) {
@@ -107,7 +107,7 @@ private fun KitchenModalSheet(
 }
 
 @Composable
-private fun ModalHeader(
+internal fun ModalHeader(
     title: String,
     icon: ImageVector?,
     iconBg: Color,
@@ -268,195 +268,6 @@ private fun QuickHubOption(
                     color = subtitleColor
                 )
             }
-        }
-    }
-}
-
-@Composable
-fun AddSaleBottomSheet(
-    menuItems: List<QuickMenuItemEntity>,
-    onDismiss: () -> Unit,
-    onOpenMenuManager: () -> Unit,
-    onSaveSale: (date: String, product: String, qty: Int, amount: Double) -> Unit
-) {
-    var date by remember { mutableStateOf(GoogleSheetsSyncClient.todayString()) }
-    var product by remember { mutableStateOf("") }
-    var qtyText by remember { mutableStateOf("1") }
-    var amountText by remember { mutableStateOf("") }
-    var activeUnitPrice by remember { mutableStateOf<Double?>(null) }
-
-    KitchenModalSheet(onDismiss = onDismiss) {
-        ModalHeader(
-            title = "Add Daily Sale",
-            icon = Icons.AutoMirrored.Filled.TrendingUp,
-            iconBg = KitchenColors.Emerald100,
-            iconTint = KitchenColors.Emerald600,
-            onDismiss = onDismiss
-        )
-
-        // Quick Menu Tap (Auto-Fill)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Quick Menu Tap (Auto-Fill)",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = KitchenColors.Slate600
-                )
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { onOpenMenuManager() }
-                        .padding(horizontal = 6.dp, vertical = 4.dp)
-                        .testTag("edit_quick_menu_button"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Edit,
-                        contentDescription = null,
-                        tint = KitchenColors.Emerald600,
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Text(
-                        text = "Edit Menu",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = KitchenColors.Emerald600
-                    )
-                }
-            }
-
-            if (menuItems.isNotEmpty()) {
-                val rows = menuItems.chunked(2)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    rows.forEach { rowItems ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            rowItems.forEach { item ->
-                                Surface(
-                                    onClick = {
-                                        activeUnitPrice = item.price
-                                        product = item.name
-                                        val q = (qtyText.toIntOrNull() ?: 1).coerceAtLeast(1)
-                                        amountText = String.format(Locale.US, "%.2f", item.price * q)
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("quick_menu_item_${item.id}"),
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = KitchenColors.Emerald50.copy(alpha = 0.75f),
-                                    border = BorderStroke(1.dp, KitchenColors.Emerald200)
-                                ) {
-                                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                                        Text(
-                                            text = item.name,
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontWeight = FontWeight.Bold
-                                            ),
-                                            color = KitchenColors.Slate800,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = formatLe(item.price),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = KitchenColors.Emerald700
-                                        )
-                                    }
-                                }
-                            }
-                            if (rowItems.size == 1) {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        DatePickerField(
-            label = "Date (Auto-filled)",
-            date = date,
-            onDateSelected = { date = it },
-            accentColor = KitchenColors.Emerald600,
-            testTag = "sale_date_field"
-        )
-
-        LabeledTextField(
-            label = "Product / Item Name",
-            value = product,
-            onValueChange = {
-                product = it
-                activeUnitPrice = null
-            },
-            placeholder = "e.g., Jollof Rice & Chicken",
-            accentColor = KitchenColors.Emerald600,
-            testTag = "sale_product_input"
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            LabeledTextField(
-                label = "Quantity",
-                value = qtyText,
-                onValueChange = { newQty ->
-                    qtyText = newQty.filter { it.isDigit() }
-                    val unit = activeUnitPrice
-                    if (unit != null) {
-                        val q = (qtyText.toIntOrNull() ?: 1).coerceAtLeast(1)
-                        amountText = String.format(Locale.US, "%.2f", unit * q)
-                    }
-                },
-                placeholder = "1",
-                keyboardType = KeyboardType.Number,
-                accentColor = KitchenColors.Emerald600,
-                testTag = "sale_qty_input",
-                modifier = Modifier.weight(1f)
-            )
-            LabeledTextField(
-                label = "Total Amount (Le)",
-                value = amountText,
-                onValueChange = { amountText = it },
-                placeholder = "0.00",
-                keyboardType = KeyboardType.Decimal,
-                accentColor = KitchenColors.Emerald600,
-                testTag = "sale_amount_input",
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        val amount = amountText.toDoubleOrNull()
-        val isValid = product.isNotBlank() && amount != null && amount >= 0.0
-        Button(
-            onClick = {
-                if (isValid && amount != null) {
-                    onSaveSale(
-                        date,
-                        product.trim(),
-                        (qtyText.toIntOrNull() ?: 1).coerceAtLeast(1),
-                        amount
-                    )
-                }
-            },
-            enabled = isValid,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 50.dp)
-                .testTag("save_sale_button"),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = KitchenColors.Emerald600,
-                contentColor = KitchenColors.White
-            )
-        ) {
-            Text("Save Sale", style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -640,7 +451,7 @@ fun AddExpenseBottomSheet(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                         .testTag("expense_category_dropdown"),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -1057,7 +868,7 @@ fun GoogleSheetsSyncBottomSheet(
 }
 
 @Composable
-private fun LabeledTextField(
+internal fun LabeledTextField(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,

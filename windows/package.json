@@ -1,0 +1,54 @@
+{
+  "name": "moms-kitchen-windows",
+  "version": "1.1.0",
+  "description": "Mom's Kitchen - Restaurant Manager for Windows (Sales, Timing, Order Calculator, Expenses, Customer Balances & Google Sheets Sync)",
+  "main": "main.js",
+  "author": "Mom's Kitchen",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.aistudio.momskitchen.desktop",
+    "productName": "Moms Kitchen",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "manifest.json",
+      "sw.js",
+      "assets/**/*"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Mom's Kitchen"
+    },
+    "portable": {
+      "artifactName": "MomsKitchen-v${version}-Windows-Portable.exe"
+    }
+  }
+}

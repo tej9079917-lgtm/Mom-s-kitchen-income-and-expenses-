@@ -23,8 +23,11 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 data class SheetSyncPayload(
@@ -47,7 +50,8 @@ private data class TransactionDto(
     val product: String,
     val qty: Int,
     val amount: Double,
-    val category: String? = null
+    val category: String? = null,
+    val time: String? = null
 )
 
 @Serializable
@@ -121,7 +125,8 @@ class GoogleSheetsSyncClient {
                         product = it.product,
                         qty = it.qty,
                         amount = it.amount,
-                        category = it.category
+                        category = it.category,
+                        time = it.time
                     )
                 },
                 balances = balances.map {
@@ -162,6 +167,7 @@ class GoogleSheetsSyncClient {
             val qty = obj.intValue("qty")?.coerceAtLeast(1) ?: 1
             val amount = obj.doubleValue("amount") ?: 0.0
             val category = obj.stringValue("category").takeIf { it.isNotBlank() }
+            val time = normalizeSheetTime(obj.stringValue("time"))
             TransactionEntity(
                 id = id,
                 type = type,
@@ -169,7 +175,8 @@ class GoogleSheetsSyncClient {
                 product = product,
                 qty = qty,
                 amount = amount,
-                category = category
+                category = category,
+                time = time
             )
         }
     }
@@ -218,7 +225,33 @@ class GoogleSheetsSyncClient {
     }
 
     companion object {
+        private val TIME_24H_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
+
         fun todayString(): String = LocalDate.now().toString()
+
+        fun currentTimeString(): String = LocalTime.now().format(TIME_24H_FORMATTER)
+
+        fun normalizeSheetTime(raw: String?): String? {
+            if (raw.isNullOrBlank()) return null
+            val trimmed = raw.trim()
+            if (Regex("^\\d{2}:\\d{2}$").matches(trimmed)) {
+                return trimmed
+            }
+            if (Regex("^\\d{1,2}:\\d{2}:\\d{2}$").matches(trimmed)) {
+                return runCatching {
+                    LocalTime.parse(trimmed).format(TIME_24H_FORMATTER)
+                }.getOrNull()
+            }
+            runCatching {
+                val instant = Instant.parse(trimmed)
+                return instant.atZone(ZoneId.systemDefault()).toLocalTime().format(TIME_24H_FORMATTER)
+            }
+            runCatching {
+                val zdt = ZonedDateTime.parse(trimmed)
+                return zdt.withZoneSameInstant(ZoneId.systemDefault()).toLocalTime().format(TIME_24H_FORMATTER)
+            }
+            return trimmed.takeIf { it.length <= 12 }
+        }
 
         fun normalizeSheetDate(raw: String?): String {
             if (raw.isNullOrBlank()) return todayString()

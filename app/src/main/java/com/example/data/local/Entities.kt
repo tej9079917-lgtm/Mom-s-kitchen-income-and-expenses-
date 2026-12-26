@@ -11,7 +11,8 @@ data class TransactionEntity(
     val product: String,
     val qty: Int,
     val amount: Double,
-    val category: String? = null
+    val category: String? = null,
+    val time: String? = null // HH:mm (24-hour local time)
 )
 
 @Entity(tableName = "balances")

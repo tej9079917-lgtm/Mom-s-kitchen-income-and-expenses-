@@ -45,6 +45,7 @@ import com.example.data.local.TransactionEntity
 import com.example.ui.MomsKitchenUiState
 import com.example.ui.TxFilter
 import com.example.ui.components.SegmentedFilterRow
+import com.example.ui.components.formatDisplayTime
 import com.example.ui.components.formatLe
 import com.example.ui.theme.KitchenColors
 
@@ -228,8 +229,14 @@ private fun TransactionRowCard(
                             }
                         }
                     }
+                    val displayTime = formatDisplayTime(tx.time)
+                    val meta = if (displayTime != null) {
+                        "${tx.date} • $displayTime • Qty: ${tx.qty}"
+                    } else {
+                        "${tx.date} • Qty: ${tx.qty}"
+                    }
                     Text(
-                        text = "${tx.date} • Qty: ${tx.qty}",
+                        text = meta,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Normal
                         ),

@@ -331,9 +331,9 @@ class MomsKitchenViewModel(application: Application) : AndroidViewModel(applicat
         navAndFilterState.value = navAndFilterState.value.copy(selectedMonth = yearMonth)
     }
 
-    fun saveSale(date: String, product: String, qty: Int, amount: Double) {
+    fun saveSale(date: String, time: String, product: String, qty: Int, amount: Double) {
         viewModelScope.launch {
-            repository.addSale(date, product, qty, amount)
+            repository.addSale(date, time, product, qty, amount)
             closeModal()
             emitToast("Daily sale recorded successfully!")
             autoSync()
