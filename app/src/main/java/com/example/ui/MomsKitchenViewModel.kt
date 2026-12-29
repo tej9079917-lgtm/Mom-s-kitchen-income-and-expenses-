@@ -23,7 +23,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.roundToInt
 
 enum class MainTab {
     Dashboard,
@@ -48,6 +47,7 @@ enum class SyncVisualStatus {
     Ready,
     Syncing,
     Synced,
+    Pending,
     Error
 }
 
@@ -63,56 +63,44 @@ sealed interface ActiveModal {
     data object MenuManager : ActiveModal
     data object AddExpense : ActiveModal
     data object AddBalance : ActiveModal
+    data class EditTransaction(val transaction: TransactionEntity) : ActiveModal
+    data class EditBalance(val balance: CustomerBalanceEntity) : ActiveModal
     data class PartialPayment(val balance: CustomerBalanceEntity) : ActiveModal
+    data class SaleReceipt(val receipt: SaleReceiptData) : ActiveModal
     data object SpreadsheetSync : ActiveModal
 }
-
-data class CategoryBreakdownItem(
-    val category: String,
-    val amount: Double,
-    val percentage: Int
-)
-
-data class MonthlySummaryState(
-    val yearMonth: String,
-    val monthLabel: String,
-    val totalEarnings: Double,
-    val totalExpense: Double,
-    val netProfit: Double,
-    val profitMarginFormatted: String,
-    val salesCount: Int,
-    val expenseCount: Int,
-    val categoryBreakdown: List<CategoryBreakdownItem>
-)
 
 data class MomsKitchenUiState(
     val currentDateDisplay: String = "",
     val activeTab: MainTab = MainTab.Dashboard,
     val activeModal: ActiveModal = ActiveModal.None,
     val syncBadge: SyncBadgeState = SyncBadgeState(),
+    val pendingSyncCount: Int = 0,
+    val lastSyncedAt: String? = null,
+    val shopTagline: String = AppDefaults.DEFAULT_SHOP_TAGLINE,
+    val shopPhone: String = "",
     val todaySales: Double = 0.0,
     val todayExpense: Double = 0.0,
     val todayNetProfit: Double = 0.0,
     val unpaidBalancesTop3: List<CustomerBalanceEntity> = emptyList(),
     val recentTransactionsTop3: List<TransactionEntity> = emptyList(),
     val txFilter: TxFilter = TxFilter.All,
+    val txSearchQuery: String = "",
+    val txDatePreset: TxDatePreset = TxDatePreset.All,
+    val txCustomStartDate: String = LocalDate.now().minusDays(7).toString(),
+    val txCustomEndDate: String = LocalDate.now().toString(),
     val filteredTransactions: List<TransactionEntity> = emptyList(),
+    val filteredTxSalesTotal: Double = 0.0,
+    val filteredTxExpenseTotal: Double = 0.0,
     val balanceFilter: BalanceFilter = BalanceFilter.All,
     val balanceSearchQuery: String = "",
     val totalOutstanding: Double = 0.0,
     val filteredBalances: List<CustomerBalanceEntity> = emptyList(),
+    val existingCustomerNames: List<String> = emptyList(),
     val menuItems: List<QuickMenuItemEntity> = emptyList(),
-    val monthlySummary: MonthlySummaryState = MonthlySummaryState(
-        yearMonth = YearMonth.now().toString(),
-        monthLabel = YearMonth.now().format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US)),
-        totalEarnings = 0.0,
-        totalExpense = 0.0,
-        netProfit = 0.0,
-        profitMarginFormatted = "0%",
-        salesCount = 0,
-        expenseCount = 0,
-        categoryBreakdown = emptyList()
-    ),
+    val summaryPeriodMode: SummaryPeriodMode = SummaryPeriodMode.Daily,
+    val dailySummary: DailySummaryState = KitchenAnalytics.computeDailySummary(emptyList(), LocalDate.now()),
+    val monthlySummary: MonthlySummaryState = KitchenAnalytics.computeMonthlySummary(emptyList(), YearMonth.now()),
     val scriptUrl: String = AppDefaults.DEFAULT_SCRIPT_URL
 )
 
@@ -120,6 +108,12 @@ sealed interface UiEvent {
     data class Toast(val message: String) : UiEvent
     data class OpenUrl(val url: String) : UiEvent
     data class ShareCsv(val file: File) : UiEvent
+    data class ShareText(val text: String, val chooserTitle: String) : UiEvent
+    data class PrintReceipt(
+        val receipt: SaleReceiptData,
+        val shopTagline: String,
+        val shopPhone: String
+    ) : UiEvent
 }
 
 private data class FilterAndNavState(
@@ -127,10 +121,23 @@ private data class FilterAndNavState(
     val activeModal: ActiveModal = ActiveModal.None,
     val syncBadge: SyncBadgeState = SyncBadgeState(),
     val txFilter: TxFilter = TxFilter.All,
+    val txSearchQuery: String = "",
+    val txDatePreset: TxDatePreset = TxDatePreset.All,
+    val txCustomStartDate: String = LocalDate.now().minusDays(7).toString(),
+    val txCustomEndDate: String = LocalDate.now().toString(),
     val balanceFilter: BalanceFilter = BalanceFilter.All,
     val balanceSearchQuery: String = "",
+    val summaryPeriodMode: SummaryPeriodMode = SummaryPeriodMode.Daily,
+    val selectedDailyDate: LocalDate = LocalDate.now(),
     val selectedMonth: YearMonth = YearMonth.now(),
     val scriptUrl: String = AppDefaults.DEFAULT_SCRIPT_URL
+)
+
+private data class RepoMetaState(
+    val pendingCount: Int,
+    val lastSyncedAt: String?,
+    val shopTagline: String,
+    val shopPhone: String
 )
 
 class MomsKitchenViewModel(application: Application) : AndroidViewModel(application) {
@@ -143,12 +150,22 @@ class MomsKitchenViewModel(application: Application) : AndroidViewModel(applicat
     private val _events = MutableSharedFlow<UiEvent>()
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
+    private val repoMetaFlow = combine(
+        repository.pendingChanges,
+        repository.lastSyncedAt,
+        repository.shopTagline,
+        repository.shopPhone
+    ) { pending, lastSynced, tagline, phone ->
+        RepoMetaState(pending, lastSynced, tagline, phone)
+    }
+
     val uiState: StateFlow<MomsKitchenUiState> = combine(
         repository.transactions,
         repository.balances,
         repository.menuItems,
-        navAndFilterState
-    ) { transactions, balances, menuItems, controls ->
+        navAndFilterState,
+        repoMetaFlow
+    ) { transactions, balances, menuItems, controls, meta ->
         val today = LocalDate.now()
         val todayStr = today.toString()
         val dateDisplay = today.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", Locale.US))
@@ -166,99 +183,106 @@ class MomsKitchenViewModel(application: Application) : AndroidViewModel(applicat
         val unpaidTop3 = balances.filter { it.status == "Unpaid" }.take(3)
         val recentTop3 = transactions.asReversed().take(3)
 
-        val filteredTx = transactions.let { list ->
-            when (controls.txFilter) {
-                TxFilter.All -> list
-                TxFilter.Sale -> list.filter { it.type == "sale" }
-                TxFilter.Expense -> list.filter { it.type == "expense" }
+        val txQuery = controls.txSearchQuery.trim().lowercase(Locale.ROOT)
+        val sevenDaysAgoStr = today.minusDays(6).toString()
+        val currentMonthPrefix = YearMonth.from(today).toString()
+
+        val filteredTx = transactions.filter { tx ->
+            val matchesType = when (controls.txFilter) {
+                TxFilter.All -> true
+                TxFilter.Sale -> tx.type == "sale"
+                TxFilter.Expense -> tx.type == "expense"
             }
+            val matchesDate = when (controls.txDatePreset) {
+                TxDatePreset.All -> true
+                TxDatePreset.Today -> tx.date == todayStr
+                TxDatePreset.Last7Days -> tx.date >= sevenDaysAgoStr && tx.date <= todayStr
+                TxDatePreset.ThisMonth -> tx.date.startsWith(currentMonthPrefix)
+                TxDatePreset.Custom -> tx.date >= controls.txCustomStartDate && tx.date <= controls.txCustomEndDate
+            }
+            val matchesQuery = txQuery.isEmpty() ||
+                tx.product.lowercase(Locale.ROOT).contains(txQuery) ||
+                (tx.category?.lowercase(Locale.ROOT)?.contains(txQuery) == true) ||
+                (tx.paymentMethod?.lowercase(Locale.ROOT)?.contains(txQuery) == true) ||
+                tx.date.contains(txQuery)
+            matchesType && matchesDate && matchesQuery
         }.asReversed()
+
+        val filteredSalesTotal = filteredTx.filter { it.type == "sale" }.sumOf { it.amount }
+        val filteredExpenseTotal = filteredTx.filter { it.type == "expense" }.sumOf { it.amount }
 
         val totalOutstanding = balances
             .filter { it.status == "Unpaid" }
             .sumOf { it.amount }
 
-        val query = controls.balanceSearchQuery.trim().lowercase(Locale.ROOT)
+        val balQuery = controls.balanceSearchQuery.trim().lowercase(Locale.ROOT)
         val filteredBal = balances.filter { b ->
             val matchesStatus = when (controls.balanceFilter) {
                 BalanceFilter.All -> true
                 BalanceFilter.Unpaid -> b.status == "Unpaid"
                 BalanceFilter.Paid -> b.status == "Paid"
             }
-            val matchesQuery = query.isEmpty() ||
-                b.name.lowercase(Locale.ROOT).contains(query) ||
-                b.product.lowercase(Locale.ROOT).contains(query)
+            val matchesQuery = balQuery.isEmpty() ||
+                b.name.lowercase(Locale.ROOT).contains(balQuery) ||
+                b.product.lowercase(Locale.ROOT).contains(balQuery)
             matchesStatus && matchesQuery
         }.asReversed()
 
-        val ymStr = controls.selectedMonth.toString()
-        val monthLabel = controls.selectedMonth.format(
-            DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US)
-        )
-        var monthlyEarnings = 0.0
-        var monthlyExpense = 0.0
-        var salesCount = 0
-        var expenseCount = 0
-        val categoryTotals = linkedMapOf<String, Double>()
+        val customerNames = balances
+            .map { it.name.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase(Locale.ROOT) }
+            .take(10)
 
-        transactions.forEach { t ->
-            if (t.date.startsWith(ymStr)) {
-                if (t.type == "sale") {
-                    monthlyEarnings += t.amount
-                    salesCount++
-                } else if (t.type == "expense") {
-                    monthlyExpense += t.amount
-                    expenseCount++
-                    val cat = t.category?.takeIf { it.isNotBlank() } ?: "Uncategorized"
-                    categoryTotals[cat] = (categoryTotals[cat] ?: 0.0) + t.amount
-                }
-            }
-        }
-        val monthlyNet = monthlyEarnings - monthlyExpense
-        val marginFormatted = if (monthlyEarnings > 0.0) {
-            String.format(Locale.US, "%.1f%%", (monthlyNet / monthlyEarnings) * 100.0)
+        val dailySummary = KitchenAnalytics.computeDailySummary(
+            transactions = transactions,
+            selectedDate = controls.selectedDailyDate
+        )
+        val monthlySummary = KitchenAnalytics.computeMonthlySummary(
+            transactions = transactions,
+            selectedMonth = controls.selectedMonth
+        )
+
+        val effectiveBadge = if (
+            controls.syncBadge.status != SyncVisualStatus.Syncing &&
+            meta.pendingCount > 0
+        ) {
+            SyncBadgeState(SyncVisualStatus.Pending, "Pending (${meta.pendingCount})")
         } else {
-            "0%"
+            controls.syncBadge
         }
-        val breakdown = categoryTotals.entries
-            .sortedByDescending { it.value }
-            .map { (cat, amt) ->
-                val pct = if (monthlyExpense > 0.0) {
-                    ((amt / monthlyExpense) * 100.0).roundToInt()
-                } else {
-                    0
-                }
-                CategoryBreakdownItem(category = cat, amount = amt, percentage = pct)
-            }
 
         MomsKitchenUiState(
             currentDateDisplay = dateDisplay,
             activeTab = controls.activeTab,
             activeModal = controls.activeModal,
-            syncBadge = controls.syncBadge,
+            syncBadge = effectiveBadge,
+            pendingSyncCount = meta.pendingCount,
+            lastSyncedAt = meta.lastSyncedAt,
+            shopTagline = meta.shopTagline,
+            shopPhone = meta.shopPhone,
             todaySales = todaySales,
             todayExpense = todayExpense,
             todayNetProfit = todayNet,
             unpaidBalancesTop3 = unpaidTop3,
             recentTransactionsTop3 = recentTop3,
             txFilter = controls.txFilter,
+            txSearchQuery = controls.txSearchQuery,
+            txDatePreset = controls.txDatePreset,
+            txCustomStartDate = controls.txCustomStartDate,
+            txCustomEndDate = controls.txCustomEndDate,
             filteredTransactions = filteredTx,
+            filteredTxSalesTotal = filteredSalesTotal,
+            filteredTxExpenseTotal = filteredExpenseTotal,
             balanceFilter = controls.balanceFilter,
             balanceSearchQuery = controls.balanceSearchQuery,
             totalOutstanding = totalOutstanding,
             filteredBalances = filteredBal,
+            existingCustomerNames = customerNames,
             menuItems = menuItems,
-            monthlySummary = MonthlySummaryState(
-                yearMonth = ymStr,
-                monthLabel = monthLabel,
-                totalEarnings = monthlyEarnings,
-                totalExpense = monthlyExpense,
-                netProfit = monthlyNet,
-                profitMarginFormatted = marginFormatted,
-                salesCount = salesCount,
-                expenseCount = expenseCount,
-                categoryBreakdown = breakdown
-            ),
+            summaryPeriodMode = controls.summaryPeriodMode,
+            dailySummary = dailySummary,
+            monthlySummary = monthlySummary,
             scriptUrl = controls.scriptUrl
         )
     }.stateIn(
@@ -273,28 +297,20 @@ class MomsKitchenViewModel(application: Application) : AndroidViewModel(applicat
     init {
         viewModelScope.launch {
             repository.ensureDefaultMenuInitialized()
-            syncOnStartup()
-        }
-    }
-
-    private fun syncOnStartup() {
-        viewModelScope.launch {
-            if (repository.getScriptUrl().isBlank()) return@launch
-            updateSyncBadge(SyncVisualStatus.Syncing, "Syncing...")
-            val result = repository.syncOnRefresh()
-            result.fold(
-                onSuccess = {
-                    updateSyncBadge(SyncVisualStatus.Synced, "Synced")
-                },
-                onFailure = {
-                    updateSyncBadge(SyncVisualStatus.Error, "Sync Error")
-                }
-            )
+            autoSmartSync()
         }
     }
 
     fun switchTab(tab: MainTab) {
         navAndFilterState.value = navAndFilterState.value.copy(activeTab = tab)
+    }
+
+    fun openTodayDailyReport() {
+        navAndFilterState.value = navAndFilterState.value.copy(
+            activeTab = MainTab.Summary,
+            summaryPeriodMode = SummaryPeriodMode.Daily,
+            selectedDailyDate = LocalDate.now()
+        )
     }
 
     fun openModal(modal: ActiveModal) {
@@ -309,12 +325,58 @@ class MomsKitchenViewModel(application: Application) : AndroidViewModel(applicat
         navAndFilterState.value = navAndFilterState.value.copy(txFilter = filter)
     }
 
+    fun setTxSearchQuery(query: String) {
+        navAndFilterState.value = navAndFilterState.value.copy(txSearchQuery = query)
+    }
+
+    fun setTxDatePreset(preset: TxDatePreset) {
+        navAndFilterState.value = navAndFilterState.value.copy(txDatePreset = preset)
+    }
+
+    fun setTxCustomDateRange(startDate: String, endDate: String) {
+        val orderedStart = if (startDate <= endDate) startDate else endDate
+        val orderedEnd = if (startDate <= endDate) endDate else startDate
+        navAndFilterState.value = navAndFilterState.value.copy(
+            txDatePreset = TxDatePreset.Custom,
+            txCustomStartDate = orderedStart,
+            txCustomEndDate = orderedEnd
+        )
+    }
+
+    fun clearTxFilters() {
+        navAndFilterState.value = navAndFilterState.value.copy(
+            txFilter = TxFilter.All,
+            txSearchQuery = "",
+            txDatePreset = TxDatePreset.All
+        )
+    }
+
     fun setBalanceFilter(filter: BalanceFilter) {
         navAndFilterState.value = navAndFilterState.value.copy(balanceFilter = filter)
     }
 
     fun setBalanceSearchQuery(query: String) {
         navAndFilterState.value = navAndFilterState.value.copy(balanceSearchQuery = query)
+    }
+
+    fun setSummaryPeriodMode(mode: SummaryPeriodMode) {
+        navAndFilterState.value = navAndFilterState.value.copy(summaryPeriodMode = mode)
+    }
+
+    fun previousDailyDate() {
+        val current = navAndFilterState.value.selectedDailyDate
+        navAndFilterState.value = navAndFilterState.value.copy(selectedDailyDate = current.minusDays(1))
+    }
+
+    fun nextDailyDate() {
+        val current = navAndFilterState.value.selectedDailyDate
+        navAndFilterState.value = navAndFilterState.value.copy(selectedDailyDate = current.plusDays(1))
+    }
+
+    fun selectDailyDate(dateStr: String) {
+        runCatching { LocalDate.parse(dateStr) }.getOrNull()?.let { parsed ->
+            navAndFilterState.value = navAndFilterState.value.copy(selectedDailyDate = parsed)
+        }
     }
 
     fun previousMonth() {
@@ -331,12 +393,97 @@ class MomsKitchenViewModel(application: Application) : AndroidViewModel(applicat
         navAndFilterState.value = navAndFilterState.value.copy(selectedMonth = yearMonth)
     }
 
-    fun saveSale(date: String, time: String, product: String, qty: Int, amount: Double) {
+    fun saveSale(
+        date: String,
+        time: String,
+        product: String,
+        qty: Int,
+        amount: Double,
+        paymentMethod: String,
+        lineItems: List<ReceiptLineItem> = emptyList(),
+        cashReceived: Double? = null,
+        changeDue: Double? = null
+    ) {
         viewModelScope.launch {
-            repository.addSale(date, time, product, qty, amount)
+            val saved = repository.addSale(
+                date = date,
+                time = time,
+                product = product,
+                qty = qty,
+                amount = amount,
+                paymentMethod = paymentMethod
+            )
+            val receipt = SaleReceiptData(
+                receiptNumber = "MK-${saved.id.toString().takeLast(6)}",
+                date = saved.date,
+                time = saved.time,
+                items = lineItems.ifEmpty { KitchenAnalytics.formatReceiptFromTransaction(saved).items },
+                productSummary = saved.product,
+                totalQty = saved.qty,
+                grandTotal = saved.amount,
+                paymentMethod = saved.paymentMethod ?: AppDefaults.DEFAULT_PAYMENT_METHOD,
+                cashReceived = cashReceived,
+                changeDue = changeDue
+            )
+            openModal(ActiveModal.SaleReceipt(receipt))
+            emitToast("Sale recorded via ${receipt.paymentMethod}!")
+            autoSmartSync()
+        }
+    }
+
+    fun chargeCartToTab(
+        customerName: String,
+        date: String,
+        product: String,
+        qty: Int,
+        amount: Double
+    ) {
+        viewModelScope.launch {
+            repository.addBalance(customerName, date, product, qty, amount)
             closeModal()
-            emitToast("Daily sale recorded successfully!")
-            autoSync()
+            emitToast("Charged order to ${customerName.trim()}'s credit tab!")
+            autoSmartSync()
+        }
+    }
+
+    fun openReceiptForTransaction(tx: TransactionEntity) {
+        if (tx.type != "sale") return
+        val receipt = KitchenAnalytics.formatReceiptFromTransaction(tx)
+        openModal(ActiveModal.SaleReceipt(receipt))
+    }
+
+    fun shareReceiptText(receipt: SaleReceiptData) {
+        viewModelScope.launch {
+            val text = ReceiptPrinter.buildReceiptShareText(
+                receipt = receipt,
+                shopTagline = repository.shopTagline.value,
+                shopPhone = repository.shopPhone.value
+            )
+            _events.emit(UiEvent.ShareText(text = text, chooserTitle = "Share Customer Receipt"))
+        }
+    }
+
+    fun printReceipt(receipt: SaleReceiptData) {
+        viewModelScope.launch {
+            _events.emit(
+                UiEvent.PrintReceipt(
+                    receipt = receipt,
+                    shopTagline = repository.shopTagline.value,
+                    shopPhone = repository.shopPhone.value
+                )
+            )
+        }
+    }
+
+    fun saveShopDetails(tagline: String, phone: String) {
+        repository.saveShopDetails(tagline, phone)
+        emitToast("Receipt header details saved!")
+    }
+
+    fun shareDailyReport() {
+        viewModelScope.launch {
+            val text = KitchenAnalytics.formatDailyReportShareText(uiState.value.dailySummary)
+            _events.emit(UiEvent.ShareText(text = text, chooserTitle = "Share Daily Closing Report"))
         }
     }
 
@@ -345,7 +492,16 @@ class MomsKitchenViewModel(application: Application) : AndroidViewModel(applicat
             repository.addExpense(date, category, product, qty, amount)
             closeModal()
             emitToast("Daily expenditure recorded successfully!")
-            autoSync()
+            autoSmartSync()
+        }
+    }
+
+    fun updateTransaction(updated: TransactionEntity) {
+        viewModelScope.launch {
+            repository.updateTransaction(updated)
+            closeModal()
+            emitToast("Transaction updated!")
+            autoSmartSync()
         }
     }
 
@@ -353,7 +509,7 @@ class MomsKitchenViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             repository.deleteTransaction(id)
             emitToast("Transaction deleted.")
-            autoSync()
+            autoSmartSync()
         }
     }
 
@@ -362,35 +518,50 @@ class MomsKitchenViewModel(application: Application) : AndroidViewModel(applicat
             repository.addBalance(name, date, product, qty, amount)
             closeModal()
             emitToast("Customer payment balance recorded!")
-            autoSync()
+            autoSmartSync()
         }
     }
 
-    fun markBalancePaid(id: Long) {
+    fun updateBalance(updated: CustomerBalanceEntity) {
         viewModelScope.launch {
-            val paid = repository.markBalancePaid(id)
-            if (paid != null) {
+            repository.updateBalance(updated)
+            closeModal()
+            emitToast("Customer tab updated!")
+            autoSmartSync()
+        }
+    }
+
+    fun markBalancePaid(id: Long, paymentMethod: String = AppDefaults.DEFAULT_PAYMENT_METHOD) {
+        viewModelScope.launch {
+            val result = repository.markBalancePaid(id, paymentMethod)
+            if (result != null) {
+                val (paid, _) = result
                 emitToast("Marked ${paid.name}'s tab as Paid & added to Sales!")
-                autoSync()
+                autoSmartSync()
             }
         }
     }
 
-    fun recordPartialPayment(id: Long, payAmount: Double) {
+    fun recordPartialPayment(
+        id: Long,
+        payAmount: Double,
+        paymentMethod: String = AppDefaults.DEFAULT_PAYMENT_METHOD
+    ) {
         viewModelScope.launch {
-            val result = repository.recordPartialPayment(id, payAmount)
+            val result = repository.recordPartialPayment(id, payAmount, paymentMethod)
             if (result != null) {
-                val (updated, actualPaid) = result
+                val (updated, actualPaid, _) = result
                 closeModal()
                 emitToast(
                     String.format(
                         Locale.US,
-                        "Recorded Le %.2f payment from %s!",
+                        "Recorded Le %.2f (%s) from %s!",
                         actualPaid,
+                        paymentMethod,
                         updated.name
                     )
                 )
-                autoSync()
+                autoSmartSync()
             }
         }
     }
@@ -399,7 +570,7 @@ class MomsKitchenViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             repository.deleteBalance(id)
             emitToast("Customer balance record deleted.")
-            autoSync()
+            autoSmartSync()
         }
     }
 
@@ -424,6 +595,39 @@ class MomsKitchenViewModel(application: Application) : AndroidViewModel(applicat
         emitToast("Google Sheet Web App URL saved successfully!")
     }
 
+    fun smartSyncNow(urlInput: String? = null, closeSheetOnSuccess: Boolean = false) {
+        val trimmed = (urlInput ?: repository.getScriptUrl()).trim()
+        if (trimmed.isBlank()) {
+            emitToast("Please enter a valid Google Apps Script Web App URL.")
+            return
+        }
+        viewModelScope.launch {
+            repository.saveScriptUrl(trimmed)
+            navAndFilterState.value = navAndFilterState.value.copy(scriptUrl = trimmed)
+            updateSyncBadge(SyncVisualStatus.Syncing, "Merging...")
+            val result = repository.smartSync(trimmed)
+            result.fold(
+                onSuccess = { summary ->
+                    updateSyncBadge(SyncVisualStatus.Synced, "Synced")
+                    if (closeSheetOnSuccess) closeModal()
+                    emitToast(
+                        "Merged & synced (${summary.mergedTransactionCount} entries, ${summary.mergedBalanceCount} tabs)!"
+                    )
+                },
+                onFailure = {
+                    val pending = repository.pendingChanges.value
+                    if (pending > 0) {
+                        updateSyncBadge(SyncVisualStatus.Pending, "Pending ($pending)")
+                        emitToast("Offline — $pending local change(s) queued safely.")
+                    } else {
+                        updateSyncBadge(SyncVisualStatus.Error, "Sync Error")
+                        emitToast("Could not reach Google Sheet. Check connection & URL.")
+                    }
+                }
+            )
+        }
+    }
+
     fun pushToCloud(urlInput: String) {
         val trimmed = urlInput.trim()
         if (trimmed.isBlank()) {
@@ -433,7 +637,7 @@ class MomsKitchenViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             repository.saveScriptUrl(trimmed)
             navAndFilterState.value = navAndFilterState.value.copy(scriptUrl = trimmed)
-            updateSyncBadge(SyncVisualStatus.Syncing, "Syncing...")
+            updateSyncBadge(SyncVisualStatus.Syncing, "Pushing...")
             val result = repository.pushToCloud(trimmed)
             closeModal()
             result.fold(
@@ -496,15 +700,22 @@ class MomsKitchenViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
-    private fun autoSync() {
+    private fun autoSmartSync() {
         viewModelScope.launch {
             val url = repository.getScriptUrl()
             if (url.isBlank()) return@launch
-            updateSyncBadge(SyncVisualStatus.Syncing, "Saving...")
-            val result = repository.pushToCloud(url)
+            updateSyncBadge(SyncVisualStatus.Syncing, "Syncing...")
+            val result = repository.smartSync(url)
             result.fold(
                 onSuccess = { updateSyncBadge(SyncVisualStatus.Synced, "Synced") },
-                onFailure = { updateSyncBadge(SyncVisualStatus.Error, "Sync Error") }
+                onFailure = {
+                    val pending = repository.pendingChanges.value
+                    if (pending > 0) {
+                        updateSyncBadge(SyncVisualStatus.Pending, "Pending ($pending)")
+                    } else {
+                        updateSyncBadge(SyncVisualStatus.Error, "Offline")
+                    }
+                }
             )
         }
     }

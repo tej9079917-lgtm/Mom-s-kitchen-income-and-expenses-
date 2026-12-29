@@ -16,11 +16,17 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions ORDER BY id ASC")
     suspend fun getAllOnce(): List<TransactionEntity>
 
+    @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): TransactionEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(item: TransactionEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<TransactionEntity>)
+
+    @Update
+    suspend fun update(item: TransactionEntity)
 
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deleteById(id: Long)
@@ -88,4 +94,19 @@ interface QuickMenuDao {
 
     @Query("DELETE FROM menu_items WHERE id = :id")
     suspend fun deleteById(id: Long)
+}
+
+@Dao
+interface SyncTombstoneDao {
+    @Query("SELECT * FROM sync_tombstones")
+    suspend fun getAllOnce(): List<SyncTombstoneEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(tombstone: SyncTombstoneEntity)
+
+    @Query("DELETE FROM sync_tombstones WHERE key = :key")
+    suspend fun deleteByKey(key: String)
+
+    @Query("DELETE FROM sync_tombstones")
+    suspend fun clearAll()
 }

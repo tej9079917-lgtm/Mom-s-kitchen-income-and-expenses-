@@ -38,6 +38,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.ActiveModal
 import com.example.ui.MainTab
 import com.example.ui.MomsKitchenViewModel
+import com.example.ui.ReceiptPrinter
 import com.example.ui.UiEvent
 import com.example.ui.components.MomsKitchenBottomNav
 import com.example.ui.components.MomsKitchenNavigationRail
@@ -45,10 +46,13 @@ import com.example.ui.components.MomsKitchenTopBar
 import com.example.ui.modals.AddBalanceBottomSheet
 import com.example.ui.modals.AddExpenseBottomSheet
 import com.example.ui.modals.AddSaleBottomSheet
+import com.example.ui.modals.EditBalanceBottomSheet
+import com.example.ui.modals.EditTransactionBottomSheet
 import com.example.ui.modals.GoogleSheetsSyncBottomSheet
 import com.example.ui.modals.MenuManagerBottomSheet
 import com.example.ui.modals.PartialPaymentBottomSheet
 import com.example.ui.modals.QuickAddBottomSheet
+import com.example.ui.modals.SaleReceiptBottomSheet
 import com.example.ui.screens.BalancesScreen
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.MonthlySummaryScreen
@@ -102,6 +106,23 @@ fun MomsKitchenApp(
                     }
                     context.startActivity(Intent.createChooser(shareIntent, "Export CSV Backup"))
                 }
+
+                is UiEvent.ShareText -> {
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, event.text)
+                    }
+                    context.startActivity(Intent.createChooser(shareIntent, event.chooserTitle))
+                }
+
+                is UiEvent.PrintReceipt -> {
+                    ReceiptPrinter.printReceiptHtml(
+                        context = context,
+                        receipt = event.receipt,
+                        shopTagline = event.shopTagline,
+                        shopPhone = event.shopPhone
+                    )
+                }
             }
         }
     }
@@ -124,6 +145,7 @@ fun MomsKitchenApp(
                 MomsKitchenTopBar(
                     currentDateDisplay = uiState.currentDateDisplay,
                     syncBadge = uiState.syncBadge,
+                    onRetrySync = { viewModel.smartSyncNow() },
                     onOpenSheetsSync = { viewModel.openModal(ActiveModal.SpreadsheetSync) },
                     onOpenQuickAdd = { viewModel.openModal(ActiveModal.QuickAdd) }
                 )
@@ -144,9 +166,7 @@ fun MomsKitchenApp(
                         containerColor = KitchenColors.Slate900,
                         contentColor = KitchenColors.White
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = Icons.Filled.CheckCircle,
                                 contentDescription = null,
@@ -189,9 +209,12 @@ fun MomsKitchenApp(
                                 onAddSale = { viewModel.openModal(ActiveModal.AddSale) },
                                 onAddExpense = { viewModel.openModal(ActiveModal.AddExpense) },
                                 onAddBalance = { viewModel.openModal(ActiveModal.AddBalance) },
+                                onOpenDailyReport = viewModel::openTodayDailyReport,
+                                onRetrySync = { viewModel.smartSyncNow() },
+                                onOpenReceipt = viewModel::openReceiptForTransaction,
                                 onViewAllBalances = { viewModel.switchTab(MainTab.Balances) },
                                 onViewAllTransactions = { viewModel.switchTab(MainTab.Transactions) },
-                                onMarkBalancePaid = viewModel::markBalancePaid
+                                onMarkBalancePaid = { id -> viewModel.markBalancePaid(id) }
                             )
 
                             MainTab.Transactions -> TransactionsScreen(
@@ -199,6 +222,14 @@ fun MomsKitchenApp(
                                 onAddSale = { viewModel.openModal(ActiveModal.AddSale) },
                                 onAddExpense = { viewModel.openModal(ActiveModal.AddExpense) },
                                 onSelectFilter = viewModel::setTxFilter,
+                                onSearchChange = viewModel::setTxSearchQuery,
+                                onSelectDatePreset = viewModel::setTxDatePreset,
+                                onSelectCustomDateRange = viewModel::setTxCustomDateRange,
+                                onClearFilters = viewModel::clearTxFilters,
+                                onEditTransaction = { tx ->
+                                    viewModel.openModal(ActiveModal.EditTransaction(tx))
+                                },
+                                onOpenReceipt = viewModel::openReceiptForTransaction,
                                 onDeleteTransaction = viewModel::deleteTransaction
                             )
 
@@ -210,12 +241,20 @@ fun MomsKitchenApp(
                                 onOpenPartialPayment = { bal ->
                                     viewModel.openModal(ActiveModal.PartialPayment(bal))
                                 },
-                                onMarkPaid = viewModel::markBalancePaid,
+                                onEditBalance = { bal ->
+                                    viewModel.openModal(ActiveModal.EditBalance(bal))
+                                },
+                                onMarkPaid = { id -> viewModel.markBalancePaid(id) },
                                 onDeleteBalance = viewModel::deleteBalance
                             )
 
                             MainTab.Summary -> MonthlySummaryScreen(
                                 uiState = uiState,
+                                onSelectPeriodMode = viewModel::setSummaryPeriodMode,
+                                onPreviousDay = viewModel::previousDailyDate,
+                                onNextDay = viewModel::nextDailyDate,
+                                onSelectDailyDate = viewModel::selectDailyDate,
+                                onShareDailyReport = viewModel::shareDailyReport,
                                 onPreviousMonth = viewModel::previousMonth,
                                 onNextMonth = viewModel::nextMonth,
                                 onSelectYearMonth = viewModel::selectMonth,
@@ -241,9 +280,11 @@ fun MomsKitchenApp(
 
         ActiveModal.AddSale -> AddSaleBottomSheet(
             menuItems = uiState.menuItems,
+            existingCustomerNames = uiState.existingCustomerNames,
             onDismiss = viewModel::closeModal,
             onOpenMenuManager = { viewModel.openModal(ActiveModal.MenuManager) },
-            onSaveSale = viewModel::saveSale
+            onSaveSale = viewModel::saveSale,
+            onChargeToTab = viewModel::chargeCartToTab
         )
 
         ActiveModal.MenuManager -> MenuManagerBottomSheet(
@@ -263,16 +304,41 @@ fun MomsKitchenApp(
             onSaveBalance = viewModel::saveBalance
         )
 
+        is ActiveModal.EditTransaction -> EditTransactionBottomSheet(
+            transaction = modal.transaction,
+            onDismiss = viewModel::closeModal,
+            onSave = viewModel::updateTransaction
+        )
+
+        is ActiveModal.EditBalance -> EditBalanceBottomSheet(
+            balance = modal.balance,
+            onDismiss = viewModel::closeModal,
+            onSave = viewModel::updateBalance
+        )
+
         is ActiveModal.PartialPayment -> PartialPaymentBottomSheet(
             balance = modal.balance,
             onDismiss = viewModel::closeModal,
             onConfirmPayment = viewModel::recordPartialPayment
         )
 
+        is ActiveModal.SaleReceipt -> SaleReceiptBottomSheet(
+            receipt = modal.receipt,
+            shopTagline = uiState.shopTagline,
+            shopPhone = uiState.shopPhone,
+            onDismiss = viewModel::closeModal,
+            onPrint = { viewModel.printReceipt(modal.receipt) },
+            onShareText = { viewModel.shareReceiptText(modal.receipt) },
+            onSaveShopDetails = viewModel::saveShopDetails
+        )
+
         ActiveModal.SpreadsheetSync -> GoogleSheetsSyncBottomSheet(
             currentUrl = uiState.scriptUrl,
+            pendingSyncCount = uiState.pendingSyncCount,
+            lastSyncedAt = uiState.lastSyncedAt,
             onDismiss = viewModel::closeModal,
             onSaveUrl = viewModel::saveScriptUrl,
+            onSmartSync = { url -> viewModel.smartSyncNow(url, closeSheetOnSuccess = true) },
             onPushToSheet = viewModel::pushToCloud,
             onPullFromSheet = viewModel::pullFromCloud,
             onOpenLiveSheet = viewModel::openLiveSheetView,

@@ -53,9 +53,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.MomsKitchenUiState
+import com.example.ui.SummaryPeriodMode
+import com.example.ui.components.SegmentedFilterRow
 import com.example.ui.components.formatLe
 import com.example.ui.theme.KitchenColors
 import java.time.YearMonth
@@ -63,6 +64,11 @@ import java.time.YearMonth
 @Composable
 fun MonthlySummaryScreen(
     uiState: MomsKitchenUiState,
+    onSelectPeriodMode: (SummaryPeriodMode) -> Unit,
+    onPreviousDay: () -> Unit,
+    onNextDay: () -> Unit,
+    onSelectDailyDate: (String) -> Unit,
+    onShareDailyReport: () -> Unit,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onSelectYearMonth: (YearMonth) -> Unit,
@@ -70,6 +76,7 @@ fun MonthlySummaryScreen(
     modifier: Modifier = Modifier
 ) {
     val summary = uiState.monthlySummary
+    val daily = uiState.dailySummary
     var showMonthDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
@@ -77,342 +84,394 @@ fun MonthlySummaryScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Daily / Monthly Segmented Switcher
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.monthly_analytics),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = KitchenColors.Slate900
-                    )
-                    Text(
-                        text = stringResource(R.string.monthly_analytics_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = KitchenColors.Slate500
-                    )
-                }
+            SegmentedFilterRow(
+                options = listOf(
+                    SummaryPeriodMode.Daily to "Daily Report",
+                    SummaryPeriodMode.Monthly to "Monthly Report"
+                ),
+                selected = uiState.summaryPeriodMode,
+                onSelect = onSelectPeriodMode,
+                tagPrefix = "summary_mode"
+            )
+        }
 
-                // Month Picker Chip
+        if (uiState.summaryPeriodMode == SummaryPeriodMode.Daily) {
+            item {
+                DailyReportHeader(
+                    daily = daily,
+                    onPreviousDay = onPreviousDay,
+                    onNextDay = onNextDay,
+                    onSelectDate = onSelectDailyDate
+                )
+            }
+
+            item {
+                DailyProfitCard(
+                    daily = daily,
+                    onShareDailyReport = onShareDailyReport
+                )
+            }
+
+            item {
+                PaymentMethodBreakdownCard(
+                    title = "Daily Payment Reconciliation",
+                    items = daily.paymentBreakdown
+                )
+            }
+
+            item {
+                TopDishesCard(
+                    title = "Top-Selling Dishes Today",
+                    dishes = daily.topDishes,
+                    emptyMessage = "No dishes sold on this date yet."
+                )
+            }
+
+            item {
+                PeakHoursCard(
+                    peakHourLabel = daily.peakHourLabel,
+                    hourly = daily.hourlyBreakdown
+                )
+            }
+        } else {
+            item {
                 Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(KitchenColors.White)
-                        .border(1.dp, KitchenColors.Slate200, RoundedCornerShape(12.dp)),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
-                        onClick = onPreviousMonth,
-                        modifier = Modifier.testTag("month_prev_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.ChevronLeft,
-                            contentDescription = "Previous month",
-                            tint = KitchenColors.Slate700
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.monthly_analytics),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = KitchenColors.Slate900
+                        )
+                        Text(
+                            text = stringResource(R.string.monthly_analytics_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = KitchenColors.Slate500
                         )
                     }
-                    Text(
-                        text = summary.yearMonth,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = KitchenColors.Slate800,
+
+                    Row(
                         modifier = Modifier
-                            .clickable { showMonthDialog = true }
-                            .padding(horizontal = 4.dp, vertical = 10.dp)
-                            .testTag("month_picker_button")
-                    )
-                    IconButton(
-                        onClick = onNextMonth,
-                        modifier = Modifier.testTag("month_next_button")
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(KitchenColors.White)
+                            .border(1.dp, KitchenColors.Slate200, RoundedCornerShape(12.dp)),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.ChevronRight,
-                            contentDescription = "Next month",
-                            tint = KitchenColors.Slate700
+                        IconButton(
+                            onClick = onPreviousMonth,
+                            modifier = Modifier.testTag("month_prev_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.ChevronLeft,
+                                contentDescription = "Previous month",
+                                tint = KitchenColors.Slate700
+                            )
+                        }
+                        Text(
+                            text = summary.yearMonth,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = KitchenColors.Slate800,
+                            modifier = Modifier
+                                .clickable { showMonthDialog = true }
+                                .padding(horizontal = 4.dp, vertical = 10.dp)
+                                .testTag("month_picker_button")
                         )
+                        IconButton(
+                            onClick = onNextMonth,
+                            modifier = Modifier.testTag("month_next_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.ChevronRight,
+                                contentDescription = "Next month",
+                                tint = KitchenColors.Slate700
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        // Main Monthly Calculation Card
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = KitchenColors.White),
-                border = BorderStroke(1.dp, KitchenColors.Slate200.copy(alpha = 0.85f))
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = KitchenColors.White),
+                    border = BorderStroke(1.dp, KitchenColors.Slate200.copy(alpha = 0.85f))
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Text(
-                            text = stringResource(R.string.report_period),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = KitchenColors.Slate400
-                        )
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(KitchenColors.Slate100)
-                                .padding(horizontal = 12.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = summary.monthLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = KitchenColors.Slate700,
-                                modifier = Modifier.testTag("summary_month_label")
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(color = KitchenColors.Slate100)
-
-                    // Earnings & Expenditure grid
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Surface(
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(16.dp),
-                            color = KitchenColors.Emerald50.copy(alpha = 0.7f),
-                            border = BorderStroke(1.dp, KitchenColors.Emerald100)
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.ArrowCircleUp,
-                                        contentDescription = null,
-                                        tint = KitchenColors.Emerald700,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.total_earnings),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = KitchenColors.Emerald700
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = formatLe(summary.totalEarnings),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = KitchenColors.Emerald800,
-                                    modifier = Modifier.testTag("monthly_total_earnings")
-                                )
-                            }
-                        }
-
-                        Surface(
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(16.dp),
-                            color = KitchenColors.Rose50.copy(alpha = 0.7f),
-                            border = BorderStroke(1.dp, KitchenColors.Rose100)
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.ArrowCircleDown,
-                                        contentDescription = null,
-                                        tint = KitchenColors.Rose700,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.total_expenditure),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = KitchenColors.Rose700
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = formatLe(summary.totalExpense),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = KitchenColors.Rose800,
-                                    modifier = Modifier.testTag("monthly_total_expense")
-                                )
-                            }
-                        }
-                    }
-
-                    // Net Monthly Profit Dark Banner
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(KitchenColors.Slate900)
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = stringResource(R.string.net_monthly_profit),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = KitchenColors.Slate400
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = formatLe(summary.netProfit),
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = KitchenColors.White,
-                                modifier = Modifier.testTag("monthly_net_profit")
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = stringResource(R.string.profit_margin),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = KitchenColors.Slate400
-                            )
-                            Text(
-                                text = summary.profitMarginFormatted,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = KitchenColors.Amber400,
-                                modifier = Modifier.testTag("monthly_profit_margin")
-                            )
-                        }
-                    }
-
-                    // Transaction Counts
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = stringResource(R.string.transaction_counts),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = KitchenColors.Slate500
-                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.report_period),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = KitchenColors.Slate400
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(KitchenColors.Slate100)
+                                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = summary.monthLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = KitchenColors.Slate700,
+                                    modifier = Modifier.testTag("summary_month_label")
+                                )
+                            }
+                        }
+
+                        HorizontalDivider(color = KitchenColors.Slate100)
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Surface(
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
-                                color = KitchenColors.Slate50,
-                                border = BorderStroke(1.dp, KitchenColors.Slate100)
+                                shape = RoundedCornerShape(16.dp),
+                                color = KitchenColors.Emerald50.copy(alpha = 0.7f),
+                                border = BorderStroke(1.dp, KitchenColors.Emerald100)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.sales_entries),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = KitchenColors.Slate500
-                                    )
-                                    Text(
-                                        text = summary.salesCount.toString(),
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = KitchenColors.Slate800
-                                    )
-                                }
-                            }
-                            Surface(
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
-                                color = KitchenColors.Slate50,
-                                border = BorderStroke(1.dp, KitchenColors.Slate100)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.expense_entries),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = KitchenColors.Slate500
-                                    )
-                                    Text(
-                                        text = summary.expenseCount.toString(),
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = KitchenColors.Slate800
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    HorizontalDivider(color = KitchenColors.Slate100)
-
-                    // Expense Breakdown by Category
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = stringResource(R.string.expense_breakdown_title),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = KitchenColors.Slate500
-                        )
-
-                        if (summary.categoryBreakdown.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.no_expenses_month),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = KitchenColors.Slate400,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 8.dp)
-                            )
-                        } else {
-                            summary.categoryBreakdown.forEach { item ->
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Column(modifier = Modifier.padding(14.dp)) {
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        Text(
-                                            text = item.category,
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                fontWeight = FontWeight.SemiBold
-                                            ),
-                                            color = KitchenColors.Slate700
+                                        Icon(
+                                            imageVector = Icons.Filled.ArrowCircleUp,
+                                            contentDescription = null,
+                                            tint = KitchenColors.Emerald700,
+                                            modifier = Modifier.size(14.dp)
                                         )
                                         Text(
-                                            text = "${formatLe(item.amount)} (${item.percentage}%)",
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                fontWeight = FontWeight.Bold
-                                            ),
+                                            text = stringResource(R.string.total_earnings),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = KitchenColors.Emerald700
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = formatLe(summary.totalEarnings),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = KitchenColors.Emerald800,
+                                        modifier = Modifier.testTag("monthly_total_earnings")
+                                    )
+                                }
+                            }
+
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(16.dp),
+                                color = KitchenColors.Rose50.copy(alpha = 0.7f),
+                                border = BorderStroke(1.dp, KitchenColors.Rose100)
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.ArrowCircleDown,
+                                            contentDescription = null,
+                                            tint = KitchenColors.Rose700,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.total_expenditure),
+                                            style = MaterialTheme.typography.labelSmall,
                                             color = KitchenColors.Rose700
                                         )
                                     }
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(8.dp)
-                                            .clip(CircleShape)
-                                            .background(KitchenColors.Slate100)
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = formatLe(summary.totalExpense),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = KitchenColors.Rose800,
+                                        modifier = Modifier.testTag("monthly_total_expense")
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(KitchenColors.Slate900)
+                                .padding(16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.net_monthly_profit),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = KitchenColors.Slate400
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = formatLe(summary.netProfit),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = KitchenColors.White,
+                                    modifier = Modifier.testTag("monthly_net_profit")
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    text = stringResource(R.string.profit_margin),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = KitchenColors.Slate400
+                                )
+                                Text(
+                                    text = summary.profitMarginFormatted,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = KitchenColors.Amber400,
+                                    modifier = Modifier.testTag("monthly_profit_margin")
+                                )
+                            }
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = stringResource(R.string.transaction_counts),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = KitchenColors.Slate500
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Surface(
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = KitchenColors.Slate50,
+                                    border = BorderStroke(1.dp, KitchenColors.Slate100)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(12.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
+                                        Text(
+                                            text = stringResource(R.string.sales_entries),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = KitchenColors.Slate500
+                                        )
+                                        Text(
+                                            text = summary.salesCount.toString(),
+                                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                            color = KitchenColors.Slate800
+                                        )
+                                    }
+                                }
+                                Surface(
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = KitchenColors.Slate50,
+                                    border = BorderStroke(1.dp, KitchenColors.Slate100)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(12.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.expense_entries),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = KitchenColors.Slate500
+                                        )
+                                        Text(
+                                            text = summary.expenseCount.toString(),
+                                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                            color = KitchenColors.Slate800
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        HorizontalDivider(color = KitchenColors.Slate100)
+
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = stringResource(R.string.expense_breakdown_title),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = KitchenColors.Slate500
+                            )
+
+                            if (summary.categoryBreakdown.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.no_expenses_month),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = KitchenColors.Slate400,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 8.dp)
+                                )
+                            } else {
+                                summary.categoryBreakdown.forEach { item ->
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = item.category,
+                                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                                color = KitchenColors.Slate700
+                                            )
+                                            Text(
+                                                text = "${formatLe(item.amount)} (${item.percentage}%)",
+                                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                                color = KitchenColors.Rose700
+                                            )
+                                        }
                                         Box(
                                             modifier = Modifier
-                                                .fillMaxWidth(
-                                                    fraction = (item.percentage / 100f).coerceIn(0f, 1f)
-                                                )
+                                                .fillMaxWidth()
                                                 .height(8.dp)
                                                 .clip(CircleShape)
-                                                .background(KitchenColors.Rose500)
-                                        )
+                                                .background(KitchenColors.Slate100)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth((item.percentage / 100f).coerceIn(0f, 1f))
+                                                    .height(8.dp)
+                                                    .clip(CircleShape)
+                                                    .background(KitchenColors.Rose500)
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
+            }
+
+            item {
+                PaymentMethodBreakdownCard(
+                    title = "Monthly Payment Methods",
+                    items = summary.paymentBreakdown
+                )
+            }
+
+            item {
+                TopDishesCard(
+                    title = "Top Monthly Dishes",
+                    dishes = summary.topDishes,
+                    emptyMessage = "No dishes recorded for this month."
+                )
             }
         }
 
@@ -438,7 +497,11 @@ fun MonthlySummaryScreen(
                         color = KitchenColors.White
                     )
                     Text(
-                        text = stringResource(R.string.spreadsheet_synced_subtitle),
+                        text = if (uiState.pendingSyncCount > 0) {
+                            "${uiState.pendingSyncCount} offline change(s) ready to merge"
+                        } else {
+                            stringResource(R.string.spreadsheet_synced_subtitle)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = KitchenColors.Amber100
                     )
@@ -531,7 +594,7 @@ private fun MonthYearPickerDialog(
                                 onClick = { onSelect(YearMonth.of(selectedYear, monthNum)) },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 44.dp),
+                                    .heightIn(min = 48.dp),
                                 shape = RoundedCornerShape(10.dp),
                                 color = if (isSelected) KitchenColors.Amber500 else KitchenColors.Slate100
                             ) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'moms-kitchen-win-v1';
+const CACHE_NAME = 'moms-kitchen-win-v1.2';
 const ASSETS = [
   './',
   './index.html',

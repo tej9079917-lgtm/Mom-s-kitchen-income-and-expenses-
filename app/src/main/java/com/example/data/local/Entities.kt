@@ -12,7 +12,9 @@ data class TransactionEntity(
     val qty: Int,
     val amount: Double,
     val category: String? = null,
-    val time: String? = null // HH:mm (24-hour local time)
+    val time: String? = null, // HH:mm (24-hour local time)
+    val paymentMethod: String? = null, // Cash, Orange Money, Afrimoney, Bank Transfer
+    val updatedAt: Long = 0L
 )
 
 @Entity(tableName = "balances")
@@ -23,7 +25,8 @@ data class CustomerBalanceEntity(
     val product: String,
     val qty: Int,
     val amount: Double,
-    val status: String // "Unpaid" or "Paid"
+    val status: String, // "Unpaid" or "Paid"
+    val updatedAt: Long = 0L
 )
 
 @Entity(tableName = "menu_items")
@@ -33,12 +36,30 @@ data class QuickMenuItemEntity(
     val price: Double
 )
 
+@Entity(tableName = "sync_tombstones")
+data class SyncTombstoneEntity(
+    @PrimaryKey val key: String, // "${entityType}_${entityId}"
+    val entityType: String, // "transaction" or "balance"
+    val entityId: Long,
+    val deletedAt: Long
+)
+
 object AppDefaults {
     const val DEFAULT_SCRIPT_URL =
         "https://script.google.com/macros/s/AKfycbwojylnsoCuy5nGj-F9GOylS7NI64wFPDeIn8IrQrQx3bamS9r3hegLM2CAYIFGuShy/exec"
 
     const val LIVE_SHEET_VIEW_URL =
         "https://docs.google.com/spreadsheets/d/e/2PACX-1vT01NDZ7jX62zqMlPVN2pVyF8_cbSA3KXtZY00Koh0mtN3Yy8C5bZWHw7nRTHa-tsiFlNNguyRVaXJT/pubhtml"
+
+    const val DEFAULT_PAYMENT_METHOD = "Cash"
+    const val DEFAULT_SHOP_TAGLINE = "Fresh Home-Cooked Meals"
+
+    val paymentMethods = listOf(
+        "Cash",
+        "Orange Money",
+        "Afrimoney",
+        "Bank Transfer"
+    )
 
     val defaultMenuItems = listOf(
         QuickMenuItemEntity(id = 1L, name = "Jollof Rice & Chicken", price = 50.0),

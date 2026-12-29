@@ -1,7 +1,7 @@
 {
   "name": "moms-kitchen-windows",
-  "version": "1.1.0",
-  "description": "Mom's Kitchen - Restaurant Manager for Windows (Sales, Timing, Order Calculator, Expenses, Customer Balances & Google Sheets Sync)",
+  "version": "1.2.0",
+  "description": "Mom's Kitchen - Restaurant Manager for Windows (Sales, Timing, Payment Methods, Receipts, Daily & Monthly Reports, Expenses, Balances & Smart Sync)",
   "main": "main.js",
   "author": "Mom's Kitchen",
   "license": "MIT",

@@ -1,5 +1,6 @@
 package com.example.ui.modals
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,21 +13,23 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Warning
@@ -57,8 +60,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.local.AppDefaults
 import com.example.data.local.QuickMenuItemEntity
 import com.example.data.remote.GoogleSheetsSyncClient
+import com.example.ui.ReceiptLineItem
 import com.example.ui.components.DatePickerField
 import com.example.ui.components.TimePickerField
 import com.example.ui.components.formatLe
@@ -75,13 +80,33 @@ data class OrderCartLine(
     val lineTotal: Double get() = unitPrice * qty
 }
 
+private const val MODE_CHARGE_TO_TAB = "Charge to Tab"
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddSaleBottomSheet(
     menuItems: List<QuickMenuItemEntity>,
+    existingCustomerNames: List<String>,
     onDismiss: () -> Unit,
     onOpenMenuManager: () -> Unit,
-    onSaveSale: (date: String, time: String, product: String, qty: Int, amount: Double) -> Unit
+    onSaveSale: (
+        date: String,
+        time: String,
+        product: String,
+        qty: Int,
+        amount: Double,
+        paymentMethod: String,
+        lineItems: List<ReceiptLineItem>,
+        cashReceived: Double?,
+        changeDue: Double?
+    ) -> Unit,
+    onChargeToTab: (
+        customerName: String,
+        date: String,
+        product: String,
+        qty: Int,
+        amount: Double
+    ) -> Unit
 ) {
     var date by remember { mutableStateOf(GoogleSheetsSyncClient.todayString()) }
     var time by remember { mutableStateOf(GoogleSheetsSyncClient.currentTimeString()) }
@@ -90,7 +115,9 @@ fun AddSaleBottomSheet(
 
     var customName by remember { mutableStateOf("") }
     var customPriceText by remember { mutableStateOf("") }
+    var selectedMode by remember { mutableStateOf(AppDefaults.DEFAULT_PAYMENT_METHOD) }
     var cashReceivedText by remember { mutableStateOf("") }
+    var tabCustomerName by remember { mutableStateOf("") }
 
     fun addOrIncrementItem(name: String, unitPrice: Double) {
         val cleanName = name.trim()
@@ -123,7 +150,6 @@ fun AddSaleBottomSheet(
         cartItems = cartItems.filterNot { it.id == lineId }
     }
 
-    // If user typed a custom item without clicking "+ Add" and cart is empty, include it in preview & confirm
     val pendingCustomPrice = customPriceText.toDoubleOrNull()
     val pendingCustomLine: OrderCartLine? = if (
         cartItems.isEmpty() &&
@@ -139,7 +165,9 @@ fun AddSaleBottomSheet(
     val effectiveItems = if (cartItems.isNotEmpty()) cartItems else listOfNotNull(pendingCustomLine)
     val totalQty = effectiveItems.sumOf { it.qty }
     val grandTotal = effectiveItems.sumOf { it.lineTotal }
-    val cashReceived = cashReceivedText.toDoubleOrNull()
+    val isChargeToTab = selectedMode == MODE_CHARGE_TO_TAB
+    val isCashPayment = selectedMode == "Cash"
+    val cashReceived = if (isCashPayment) cashReceivedText.toDoubleOrNull() else null
     val changeDue = if (cashReceived != null) cashReceived - grandTotal else null
 
     val summaryProductText = remember(effectiveItems) {
@@ -152,10 +180,10 @@ fun AddSaleBottomSheet(
 
     KitchenModalSheet(onDismiss = onDismiss) {
         ModalHeader(
-            title = "Add Daily Sale",
-            icon = Icons.AutoMirrored.Filled.TrendingUp,
-            iconBg = KitchenColors.Emerald100,
-            iconTint = KitchenColors.Emerald600,
+            title = if (isChargeToTab) "Charge Order to Tab" else "Add Daily Sale",
+            icon = if (isChargeToTab) Icons.Filled.PersonAdd else Icons.AutoMirrored.Filled.TrendingUp,
+            iconBg = if (isChargeToTab) KitchenColors.Amber100 else KitchenColors.Emerald100,
+            iconTint = if (isChargeToTab) KitchenColors.Amber600 else KitchenColors.Emerald600,
             onDismiss = onDismiss
         )
 
@@ -516,6 +544,131 @@ fun AddSaleBottomSheet(
             }
         }
 
+        // Payment Method & Charge-to-Tab Selector
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Payment Method",
+                style = MaterialTheme.typography.labelMedium,
+                color = KitchenColors.Slate600
+            )
+            val allOptions = AppDefaults.paymentMethods + MODE_CHARGE_TO_TAB
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                allOptions.forEach { method ->
+                    val selected = selectedMode == method
+                    val isTabOption = method == MODE_CHARGE_TO_TAB
+                    val chipBg = when {
+                        selected && isTabOption -> KitchenColors.Amber500
+                        selected -> KitchenColors.Slate900
+                        isTabOption -> KitchenColors.Amber50
+                        else -> KitchenColors.Slate50
+                    }
+                    val chipBorder = when {
+                        selected && isTabOption -> KitchenColors.Amber600
+                        selected -> KitchenColors.Slate900
+                        isTabOption -> KitchenColors.Amber200
+                        else -> KitchenColors.Slate200
+                    }
+                    val chipFg = when {
+                        selected -> KitchenColors.White
+                        isTabOption -> KitchenColors.Amber800
+                        else -> KitchenColors.Slate700
+                    }
+                    val chipIcon = when (method) {
+                        "Cash" -> Icons.Filled.Payments
+                        "Orange Money", "Afrimoney" -> Icons.Filled.PhoneAndroid
+                        "Bank Transfer" -> Icons.Filled.AccountBalance
+                        else -> Icons.Filled.PersonAdd
+                    }
+                    Surface(
+                        onClick = { selectedMode = method },
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("pay_mode_${method.lowercase().replace(" ", "_")}"),
+                        shape = RoundedCornerShape(12.dp),
+                        color = chipBg,
+                        border = BorderStroke(1.dp, chipBorder)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = chipIcon,
+                                contentDescription = null,
+                                tint = chipFg,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = method,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = chipFg
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Customer Name Input when Charge to Tab is active
+        AnimatedVisibility(visible = isChargeToTab) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = KitchenColors.Amber50,
+                border = BorderStroke(1.dp, KitchenColors.Amber200)
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    LabeledTextField(
+                        label = "Customer Name (for Credit Tab)",
+                        value = tabCustomerName,
+                        onValueChange = { tabCustomerName = it },
+                        placeholder = "e.g., Mohamed Kamara",
+                        accentColor = KitchenColors.Amber600,
+                        testTag = "cart_tab_customer_input"
+                    )
+                    if (existingCustomerNames.isNotEmpty()) {
+                        Text(
+                            text = "Recent Customers",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = KitchenColors.Amber800
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            existingCustomerNames.take(6).forEach { customer ->
+                                Surface(
+                                    onClick = { tabCustomerName = customer },
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = KitchenColors.White,
+                                    border = BorderStroke(1.dp, KitchenColors.Amber200)
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = customer,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = KitchenColors.Amber900
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Pre-Confirmation Total & Change Calculator Card
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -543,9 +696,7 @@ fun AddSaleBottomSheet(
                         )
                         Text(
                             text = "TOTAL CALCULATOR",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                letterSpacing = 0.8.sp
-                            ),
+                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
                             color = KitchenColors.Amber400
                         )
                     }
@@ -556,7 +707,7 @@ fun AddSaleBottomSheet(
                             .padding(horizontal = 10.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            text = "$totalQty ${if (totalQty == 1) "item" else "items"}",
+                            text = "$totalQty ${if (totalQty == 1) "item" else "items"} • $selectedMode",
                             style = MaterialTheme.typography.labelSmall,
                             color = KitchenColors.Slate300
                         )
@@ -569,7 +720,7 @@ fun AddSaleBottomSheet(
                     verticalAlignment = Alignment.Bottom
                 ) {
                     Text(
-                        text = "Grand Total",
+                        text = if (isChargeToTab) "Tab Total" else "Grand Total",
                         style = MaterialTheme.typography.bodyMedium,
                         color = KitchenColors.Slate400
                     )
@@ -581,134 +732,167 @@ fun AddSaleBottomSheet(
                     )
                 }
 
-                HorizontalDivider(color = KitchenColors.Slate700.copy(alpha = 0.7f))
+                if (isCashPayment) {
+                    HorizontalDivider(color = KitchenColors.Slate700.copy(alpha = 0.7f))
 
-                // Optional Cash Received + Quick Cash Chips
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Cash Received (Optional — Calculate Change)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = KitchenColors.Slate400
-                    )
-                    OutlinedTextField(
-                        value = cashReceivedText,
-                        onValueChange = { cashReceivedText = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("calc_cash_received_input"),
-                        placeholder = {
-                            Text(
-                                text = "Enter amount paid by customer (Le)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = KitchenColors.Slate400
-                            )
-                        },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = KitchenColors.Slate800,
-                            unfocusedContainerColor = KitchenColors.Slate800,
-                            focusedTextColor = KitchenColors.White,
-                            unfocusedTextColor = KitchenColors.White,
-                            focusedBorderColor = KitchenColors.Amber400,
-                            unfocusedBorderColor = KitchenColors.Slate700
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Cash Received (Optional — Calculate Change)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = KitchenColors.Slate400
                         )
-                    )
+                        OutlinedTextField(
+                            value = cashReceivedText,
+                            onValueChange = { cashReceivedText = it },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("calc_cash_received_input"),
+                            placeholder = {
+                                Text(
+                                    text = "Enter amount paid by customer (Le)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = KitchenColors.Slate400
+                                )
+                            },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = KitchenColors.Slate800,
+                                unfocusedContainerColor = KitchenColors.Slate800,
+                                focusedTextColor = KitchenColors.White,
+                                unfocusedTextColor = KitchenColors.White,
+                                focusedBorderColor = KitchenColors.Amber400,
+                                unfocusedBorderColor = KitchenColors.Slate700
+                            )
+                        )
 
-                    if (grandTotal > 0.0) {
-                        val quickAmounts = remember(grandTotal) {
-                            val next50 = (ceil(grandTotal / 50.0) * 50.0).coerceAtLeast(50.0)
-                            val next100 = (ceil(grandTotal / 100.0) * 100.0).coerceAtLeast(100.0)
-                            val next200 = (ceil(grandTotal / 200.0) * 200.0).coerceAtLeast(200.0)
-                            listOf(grandTotal, next50, next100, next200).distinct()
-                        }
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            quickAmounts.forEachIndexed { idx, amt ->
-                                val label = if (idx == 0) "Exact" else "Le ${amt.toInt()}"
-                                Surface(
-                                    onClick = {
-                                        cashReceivedText = String.format(Locale.US, "%.2f", amt)
-                                    },
-                                    modifier = Modifier
-                                        .heightIn(min = 48.dp)
-                                        .testTag(if (idx == 0) "calc_exact_cash_chip" else "calc_quick_cash_${amt.toInt()}"),
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = KitchenColors.Slate800,
-                                    border = BorderStroke(1.dp, KitchenColors.Slate700)
-                                ) {
-                                    Box(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                        contentAlignment = Alignment.Center
+                        if (grandTotal > 0.0) {
+                            val quickAmounts = remember(grandTotal) {
+                                val next50 = (ceil(grandTotal / 50.0) * 50.0).coerceAtLeast(50.0)
+                                val next100 = (ceil(grandTotal / 100.0) * 100.0).coerceAtLeast(100.0)
+                                val next200 = (ceil(grandTotal / 200.0) * 200.0).coerceAtLeast(200.0)
+                                listOf(grandTotal, next50, next100, next200).distinct()
+                            }
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                quickAmounts.forEachIndexed { idx, amt ->
+                                    val label = if (idx == 0) "Exact" else "Le ${amt.toInt()}"
+                                    Surface(
+                                        onClick = {
+                                            cashReceivedText = String.format(Locale.US, "%.2f", amt)
+                                        },
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag(if (idx == 0) "calc_exact_cash_chip" else "calc_quick_cash_${amt.toInt()}"),
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = KitchenColors.Slate800,
+                                        border = BorderStroke(1.dp, KitchenColors.Slate700)
                                     ) {
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = KitchenColors.Amber400
-                                        )
+                                        Box(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = KitchenColors.Amber400
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    if (changeDue != null && grandTotal > 0.0) {
-                        val isEnough = changeDue >= 0.0
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (isEnough) KitchenColors.Emerald400.copy(alpha = 0.16f)
-                                    else KitchenColors.Rose400.copy(alpha = 0.16f)
-                                )
-                                .padding(horizontal = 12.dp, vertical = 10.dp)
-                                .testTag("calc_change_due_label"),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        if (changeDue != null && grandTotal > 0.0) {
+                            val isEnough = changeDue >= 0.0
                             Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(
+                                        if (isEnough) KitchenColors.Emerald400.copy(alpha = 0.16f)
+                                        else KitchenColors.Rose400.copy(alpha = 0.16f)
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                                    .testTag("calc_change_due_label"),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = if (isEnough) Icons.Filled.CheckCircle else Icons.Filled.Warning,
-                                    contentDescription = null,
-                                    tint = if (isEnough) KitchenColors.Emerald400 else KitchenColors.Rose400,
-                                    modifier = Modifier.size(16.dp)
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isEnough) Icons.Filled.CheckCircle else Icons.Filled.Warning,
+                                        contentDescription = null,
+                                        tint = if (isEnough) KitchenColors.Emerald400 else KitchenColors.Rose400,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = if (isEnough) "Change Due" else "Remaining Balance",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (isEnough) KitchenColors.Emerald400 else KitchenColors.Rose400
+                                    )
+                                }
                                 Text(
-                                    text = if (isEnough) "Change Due" else "Remaining Balance",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    text = formatLe(if (isEnough) changeDue else -changeDue),
+                                    style = MaterialTheme.typography.titleMedium,
                                     color = if (isEnough) KitchenColors.Emerald400 else KitchenColors.Rose400
                                 )
                             }
-                            Text(
-                                text = formatLe(if (isEnough) changeDue else -changeDue),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = if (isEnough) KitchenColors.Emerald400 else KitchenColors.Rose400
-                            )
                         }
                     }
+                } else {
+                    Text(
+                        text = if (isChargeToTab) {
+                            "Order will be added to Customer Balances as an unpaid credit tab."
+                        } else {
+                            "Exact digital transfer via $selectedMode — receipt opens after confirmation."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = KitchenColors.Slate300
+                    )
                 }
             }
         }
 
-        // Confirm & Save Sale Button
-        val isValid = effectiveItems.isNotEmpty() && grandTotal >= 0.0
+        // Confirm Button
+        val isValid = effectiveItems.isNotEmpty() && grandTotal >= 0.0 && (!isChargeToTab || tabCustomerName.isNotBlank())
         Button(
             onClick = {
                 if (isValid) {
-                    onSaveSale(
-                        date,
-                        time,
-                        summaryProductText,
-                        totalQty.coerceAtLeast(1),
-                        grandTotal
-                    )
+                    if (isChargeToTab) {
+                        onChargeToTab(
+                            tabCustomerName.trim(),
+                            date,
+                            summaryProductText,
+                            totalQty.coerceAtLeast(1),
+                            grandTotal
+                        )
+                    } else {
+                        val receiptLines = effectiveItems.map { line ->
+                            ReceiptLineItem(
+                                name = line.name,
+                                qty = line.qty,
+                                unitPrice = line.unitPrice,
+                                lineTotal = line.lineTotal
+                            )
+                        }
+                        onSaveSale(
+                            date,
+                            time,
+                            summaryProductText,
+                            totalQty.coerceAtLeast(1),
+                            grandTotal,
+                            selectedMode,
+                            receiptLines,
+                            cashReceived,
+                            changeDue
+                        )
+                    }
                 }
             },
             enabled = isValid,
@@ -718,15 +902,16 @@ fun AddSaleBottomSheet(
                 .testTag("save_sale_button"),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = KitchenColors.Emerald600,
+                containerColor = if (isChargeToTab) KitchenColors.Amber500 else KitchenColors.Emerald600,
                 contentColor = KitchenColors.White
             )
         ) {
             Text(
-                text = if (isValid) {
-                    "Confirm & Save Sale (${formatLe(grandTotal)})"
-                } else {
-                    "Add Items to Calculate Total"
+                text = when {
+                    !isValid && isChargeToTab && effectiveItems.isNotEmpty() -> "Enter Customer Name to Charge Tab"
+                    !isValid -> "Add Items to Calculate Total"
+                    isChargeToTab -> "Charge to ${tabCustomerName.trim()}'s Tab (${formatLe(grandTotal)})"
+                    else -> "Confirm Sale & Receipt (${formatLe(grandTotal)})"
                 },
                 style = MaterialTheme.typography.labelLarge
             )

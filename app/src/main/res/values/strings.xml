@@ -4,7 +4,7 @@
     <string name="nav_home">Home</string>
     <string name="nav_transactions">Sales &amp; Exp</string>
     <string name="nav_balances">Balances</string>
-    <string name="nav_monthly">Monthly</string>
+    <string name="nav_monthly">Reports</string>
     <string name="action_sheets">Sheets</string>
     <string name="action_add">Add</string>
     <string name="todays_summary">TODAY\'S SUMMARY</string>

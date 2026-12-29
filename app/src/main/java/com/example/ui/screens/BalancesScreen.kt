@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
@@ -38,6 +39,10 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +56,7 @@ import com.example.R
 import com.example.data.local.CustomerBalanceEntity
 import com.example.ui.BalanceFilter
 import com.example.ui.MomsKitchenUiState
+import com.example.ui.components.ConfirmDeleteDialog
 import com.example.ui.components.SegmentedFilterRow
 import com.example.ui.components.formatLe
 import com.example.ui.theme.KitchenColors
@@ -62,10 +68,12 @@ fun BalancesScreen(
     onSearchChange: (String) -> Unit,
     onSelectFilter: (BalanceFilter) -> Unit,
     onOpenPartialPayment: (CustomerBalanceEntity) -> Unit,
+    onEditBalance: (CustomerBalanceEntity) -> Unit,
     onMarkPaid: (Long) -> Unit,
     onDeleteBalance: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var pendingDeleteBalance by remember { mutableStateOf<CustomerBalanceEntity?>(null) }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -225,11 +233,24 @@ fun BalancesScreen(
                 CustomerBalanceCard(
                     balance = balance,
                     onPartPay = { onOpenPartialPayment(balance) },
+                    onEdit = { onEditBalance(balance) },
                     onFullPaid = { onMarkPaid(balance.id) },
-                    onDelete = { onDeleteBalance(balance.id) }
+                    onDelete = { pendingDeleteBalance = balance }
                 )
             }
         }
+    }
+
+    pendingDeleteBalance?.let { bal ->
+        ConfirmDeleteDialog(
+            title = "Delete Customer Tab?",
+            message = "Remove ${bal.name}'s credit record (${bal.product})? This deletion will sync safely across devices.",
+            onDismiss = { pendingDeleteBalance = null },
+            onConfirm = {
+                onDeleteBalance(bal.id)
+                pendingDeleteBalance = null
+            }
+        )
     }
 }
 
@@ -238,6 +259,7 @@ fun BalancesScreen(
 private fun CustomerBalanceCard(
     balance: CustomerBalanceEntity,
     onPartPay: () -> Unit,
+    onEdit: () -> Unit,
     onFullPaid: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -364,14 +386,31 @@ private fun CustomerBalanceCard(
                 }
 
                 Button(
+                    onClick = onEdit,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("edit_balance_${balance.id}"),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = KitchenColors.Slate100,
+                        contentColor = KitchenColors.Slate700
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Edit", style = MaterialTheme.typography.labelMedium)
+                }
+
+                Button(
                     onClick = onDelete,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag("delete_balance_${balance.id}"),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = KitchenColors.Slate100,
-                        contentColor = KitchenColors.Slate600
+                        containerColor = KitchenColors.Rose50,
+                        contentColor = KitchenColors.Rose700
                     ),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                 ) {

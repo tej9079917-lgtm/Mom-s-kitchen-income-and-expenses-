@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -75,6 +76,7 @@ import com.example.data.local.CustomerBalanceEntity
 import com.example.data.local.QuickMenuItemEntity
 import com.example.data.remote.GoogleSheetsSyncClient
 import com.example.ui.components.DatePickerField
+import com.example.ui.components.PaymentMethodPillRow
 import com.example.ui.components.formatLe
 import com.example.ui.theme.KitchenColors
 import java.util.Locale
@@ -147,18 +149,22 @@ internal fun ModalHeader(
         }
         IconButton(
             onClick = onDismiss,
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(KitchenColors.Slate100)
-                .size(40.dp)
-                .testTag("modal_close_button")
+            modifier = Modifier.testTag("modal_close_button")
         ) {
-            Icon(
-                imageVector = Icons.Filled.Close,
-                contentDescription = "Close",
-                tint = KitchenColors.Slate500,
-                modifier = Modifier.size(18.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(KitchenColors.Slate100),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = "Close",
+                    tint = KitchenColors.Slate500,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }
@@ -649,9 +655,10 @@ fun AddBalanceBottomSheet(
 fun PartialPaymentBottomSheet(
     balance: CustomerBalanceEntity,
     onDismiss: () -> Unit,
-    onConfirmPayment: (Long, Double) -> Unit
+    onConfirmPayment: (Long, Double, String) -> Unit
 ) {
     var amountText by remember { mutableStateOf("") }
+    var paymentMethod by remember { mutableStateOf(AppDefaults.DEFAULT_PAYMENT_METHOD) }
 
     KitchenModalSheet(onDismiss = onDismiss) {
         ModalHeader(
@@ -701,12 +708,25 @@ fun PartialPaymentBottomSheet(
             testTag = "partial_pay_amount_input"
         )
 
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = "Payment Method",
+                style = MaterialTheme.typography.labelMedium,
+                color = KitchenColors.Slate600
+            )
+            PaymentMethodPillRow(
+                selected = paymentMethod,
+                onSelect = { paymentMethod = it },
+                tagPrefix = "partial_pay_method"
+            )
+        }
+
         val payAmt = amountText.toDoubleOrNull()
         val isValid = payAmt != null && payAmt > 0.0
         Button(
             onClick = {
                 if (isValid && payAmt != null) {
-                    onConfirmPayment(balance.id, payAmt)
+                    onConfirmPayment(balance.id, payAmt, paymentMethod)
                 }
             },
             enabled = isValid,
@@ -720,7 +740,7 @@ fun PartialPaymentBottomSheet(
                 contentColor = KitchenColors.White
             )
         ) {
-            Text("Confirm Payment", style = MaterialTheme.typography.labelLarge)
+            Text("Confirm Payment ($paymentMethod)", style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -728,8 +748,11 @@ fun PartialPaymentBottomSheet(
 @Composable
 fun GoogleSheetsSyncBottomSheet(
     currentUrl: String,
+    pendingSyncCount: Int,
+    lastSyncedAt: String?,
     onDismiss: () -> Unit,
     onSaveUrl: (String) -> Unit,
+    onSmartSync: (String) -> Unit,
     onPushToSheet: (String) -> Unit,
     onPullFromSheet: (String) -> Unit,
     onOpenLiveSheet: () -> Unit,
@@ -739,18 +762,43 @@ fun GoogleSheetsSyncBottomSheet(
 
     KitchenModalSheet(onDismiss = onDismiss) {
         ModalHeader(
-            title = "Google Sheets Real-Time Sync",
+            title = "Google Sheets Smart Sync",
             icon = Icons.Filled.TableChart,
             iconBg = KitchenColors.Emerald100,
             iconTint = KitchenColors.Emerald600,
             onDismiss = onDismiss
         )
 
-        Text(
-            text = "Make sure your Apps Script Web App is deployed with Access set to \"Anyone\" and a New Version is published.",
-            style = MaterialTheme.typography.bodySmall,
-            color = KitchenColors.Slate500
-        )
+        // Sync Health Banner
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = if (pendingSyncCount > 0) KitchenColors.Amber50 else KitchenColors.Emerald50,
+            border = BorderStroke(
+                1.dp,
+                if (pendingSyncCount > 0) KitchenColors.Amber200 else KitchenColors.Emerald200
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = if (pendingSyncCount > 0) {
+                        "$pendingSyncCount offline change(s) waiting to merge"
+                    } else {
+                        "All local changes merged safely with Google Sheet"
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (pendingSyncCount > 0) KitchenColors.Amber900 else KitchenColors.Emerald800
+                )
+                Text(
+                    text = "Last synced: ${lastSyncedAt ?: "Not synced yet"} • Safe Pull → Merge → Push protects offline entries on both Android & Windows.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = KitchenColors.Slate600
+                )
+            }
+        }
 
         LabeledTextField(
             label = "Google Apps Script Web App URL",
@@ -761,6 +809,23 @@ fun GoogleSheetsSyncBottomSheet(
             accentColor = KitchenColors.Emerald600,
             testTag = "script_url_input"
         )
+
+        Button(
+            onClick = { onSmartSync(urlInput) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+                .testTag("smart_merge_sync_button"),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = KitchenColors.Emerald600,
+                contentColor = KitchenColors.White
+            )
+        ) {
+            Icon(Icons.Filled.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text("Smart Sync Now (Pull + Merge + Push)", style = MaterialTheme.typography.labelLarge)
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -790,14 +855,14 @@ fun GoogleSheetsSyncBottomSheet(
                     .testTag("push_to_sheet_button"),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = KitchenColors.Emerald600,
+                    containerColor = KitchenColors.Slate700,
                     contentColor = KitchenColors.White
                 ),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
             ) {
                 Icon(Icons.Filled.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Push to Sheet", style = MaterialTheme.typography.labelMedium)
+                Text("Force Push", style = MaterialTheme.typography.labelMedium)
             }
         }
 
@@ -815,7 +880,7 @@ fun GoogleSheetsSyncBottomSheet(
         ) {
             Icon(Icons.Filled.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text("Pull Data from Google Sheet", style = MaterialTheme.typography.labelMedium)
+            Text("Pull & Overwrite Local from Sheet", style = MaterialTheme.typography.labelMedium)
         }
 
         Surface(

@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +28,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PieChart
@@ -77,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.local.AppDefaults
 import com.example.ui.MainTab
 import com.example.ui.SyncBadgeState
 import com.example.ui.SyncVisualStatus
@@ -102,6 +106,7 @@ fun formatDisplayTime(time24: String?): String? {
 fun MomsKitchenTopBar(
     currentDateDisplay: String,
     syncBadge: SyncBadgeState,
+    onRetrySync: () -> Unit,
     onOpenSheetsSync: () -> Unit,
     onOpenQuickAdd: () -> Unit,
     modifier: Modifier = Modifier
@@ -172,7 +177,10 @@ fun MomsKitchenTopBar(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            SyncStatusPill(syncBadge = syncBadge)
+                            SyncStatusPill(
+                                syncBadge = syncBadge,
+                                onClick = onRetrySync
+                            )
                         }
                     }
                 }
@@ -241,11 +249,15 @@ fun MomsKitchenTopBar(
 }
 
 @Composable
-fun SyncStatusPill(syncBadge: SyncBadgeState) {
+fun SyncStatusPill(
+    syncBadge: SyncBadgeState,
+    onClick: (() -> Unit)? = null
+) {
     val (bgColor, fgColor, icon) = when (syncBadge.status) {
         SyncVisualStatus.Ready -> Triple(KitchenColors.Slate100, KitchenColors.Slate500, Icons.Filled.Cloud)
         SyncVisualStatus.Syncing -> Triple(KitchenColors.Amber100, KitchenColors.Amber700, Icons.Filled.Sync)
         SyncVisualStatus.Synced -> Triple(KitchenColors.Emerald100, KitchenColors.Emerald700, Icons.Filled.Check)
+        SyncVisualStatus.Pending -> Triple(KitchenColors.Amber100, KitchenColors.Amber800, Icons.Filled.CloudQueue)
         SyncVisualStatus.Error -> Triple(KitchenColors.Rose100, KitchenColors.Rose700, Icons.Filled.Warning)
     }
 
@@ -253,7 +265,11 @@ fun SyncStatusPill(syncBadge: SyncBadgeState) {
         modifier = Modifier
             .clip(CircleShape)
             .background(bgColor)
-            .padding(horizontal = 7.dp, vertical = 2.dp),
+            .then(
+                if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+            )
+            .padding(horizontal = 7.dp, vertical = 2.dp)
+            .testTag("sync_status_pill"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
@@ -270,6 +286,121 @@ fun SyncStatusPill(syncBadge: SyncBadgeState) {
             maxLines = 1
         )
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun PaymentMethodPillRow(
+    selected: String,
+    onSelect: (String) -> Unit,
+    tagPrefix: String,
+    modifier: Modifier = Modifier
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        AppDefaults.paymentMethods.forEach { method ->
+            val isSelected = selected.equals(method, ignoreCase = true)
+            Surface(
+                onClick = { onSelect(method) },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("${tagPrefix}_${method.lowercase().replace(" ", "_")}"),
+                shape = RoundedCornerShape(12.dp),
+                color = if (isSelected) KitchenColors.Slate900 else KitchenColors.Slate50,
+                border = BorderStroke(
+                    1.dp,
+                    if (isSelected) KitchenColors.Slate900 else KitchenColors.Slate200
+                )
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = method,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (isSelected) KitchenColors.White else KitchenColors.Slate700
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PaymentMethodBadge(
+    method: String?,
+    modifier: Modifier = Modifier
+) {
+    val label = method?.takeIf { it.isNotBlank() } ?: AppDefaults.DEFAULT_PAYMENT_METHOD
+    val (bg, fg) = when (label) {
+        "Orange Money" -> KitchenColors.Amber100 to KitchenColors.Amber900
+        "Afrimoney" -> KitchenColors.Amber50 to KitchenColors.Amber700
+        "Bank Transfer" -> KitchenColors.Slate100 to KitchenColors.Slate700
+        else -> KitchenColors.Emerald50 to KitchenColors.Emerald700
+    }
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(bg)
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+            color = fg,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun ConfirmDeleteDialog(
+    title: String,
+    message: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = KitchenColors.Slate900
+            )
+        },
+        text = {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = KitchenColors.Slate600
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = KitchenColors.Rose600,
+                    contentColor = KitchenColors.White
+                ),
+                modifier = Modifier.testTag("confirm_delete_button")
+            ) {
+                Text("Delete", style = MaterialTheme.typography.labelMedium)
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("cancel_delete_button")
+            ) {
+                Text("Cancel", color = KitchenColors.Slate600)
+            }
+        }
+    )
 }
 
 @Composable

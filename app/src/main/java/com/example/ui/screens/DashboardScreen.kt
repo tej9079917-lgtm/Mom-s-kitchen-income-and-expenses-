@@ -21,9 +21,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
@@ -52,6 +54,7 @@ import com.example.R
 import com.example.data.local.CustomerBalanceEntity
 import com.example.data.local.TransactionEntity
 import com.example.ui.MomsKitchenUiState
+import com.example.ui.components.PaymentMethodBadge
 import com.example.ui.components.formatDisplayTime
 import com.example.ui.components.formatLe
 import com.example.ui.theme.KitchenColors
@@ -62,6 +65,9 @@ fun DashboardScreen(
     onAddSale: () -> Unit,
     onAddExpense: () -> Unit,
     onAddBalance: () -> Unit,
+    onOpenDailyReport: () -> Unit,
+    onRetrySync: () -> Unit,
+    onOpenReceipt: (TransactionEntity) -> Unit,
     onViewAllBalances: () -> Unit,
     onViewAllTransactions: () -> Unit,
     onMarkBalancePaid: (Long) -> Unit,
@@ -72,12 +78,60 @@ fun DashboardScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
+        if (uiState.pendingSyncCount > 0) {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = KitchenColors.Amber50,
+                    border = BorderStroke(1.dp, KitchenColors.Amber200)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CloudQueue,
+                                contentDescription = null,
+                                tint = KitchenColors.Amber700,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "${uiState.pendingSyncCount} offline change(s) queued to merge",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = KitchenColors.Amber900
+                            )
+                        }
+                        TextButton(
+                            onClick = onRetrySync,
+                            modifier = Modifier.testTag("dash_retry_sync_button")
+                        ) {
+                            Text(
+                                text = "Sync Now",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = KitchenColors.Amber700
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         // 1. Today's Quick Overview Banner
         item {
             TodaySummaryBanner(
                 netProfit = uiState.todayNetProfit,
                 todaySales = uiState.todaySales,
-                todayExpense = uiState.todayExpense
+                todayExpense = uiState.todayExpense,
+                onOpenDailyReport = onOpenDailyReport
             )
         }
 
@@ -130,7 +184,8 @@ fun DashboardScreen(
         item {
             RecentTransactionsWidget(
                 transactions = uiState.recentTransactionsTop3,
-                onViewAll = onViewAllTransactions
+                onViewAll = onViewAllTransactions,
+                onOpenReceipt = onOpenReceipt
             )
         }
     }
@@ -140,7 +195,8 @@ fun DashboardScreen(
 private fun TodaySummaryBanner(
     netProfit: Double,
     todaySales: Double,
-    todayExpense: Double
+    todayExpense: Double,
+    onOpenDailyReport: () -> Unit
 ) {
     val isProfitable = netProfit >= 0.0
     Box(
@@ -253,6 +309,37 @@ private fun TodaySummaryBanner(
                         style = MaterialTheme.typography.titleMedium,
                         color = KitchenColors.Rose400,
                         modifier = Modifier.testTag("dash_today_expense_text")
+                    )
+                }
+            }
+
+            Surface(
+                onClick = onOpenDailyReport,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("dash_daily_report_button"),
+                shape = RoundedCornerShape(14.dp),
+                color = KitchenColors.Amber500.copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, KitchenColors.Amber400.copy(alpha = 0.35f))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "View Daily Report (Top Dishes & Peak Hours)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = KitchenColors.Amber400
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = "Open Daily Report",
+                        tint = KitchenColors.Amber400,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -429,7 +516,8 @@ private fun UnpaidBalancesWidget(
 @Composable
 private fun RecentTransactionsWidget(
     transactions: List<TransactionEntity>,
-    onViewAll: () -> Unit
+    onViewAll: () -> Unit,
+    onOpenReceipt: (TransactionEntity) -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -492,6 +580,9 @@ private fun RecentTransactionsWidget(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
                             .background(KitchenColors.Slate50)
+                            .then(
+                                if (isSale) Modifier.clickable { onOpenReceipt(tx) } else Modifier
+                            )
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -529,19 +620,29 @@ private fun RecentTransactionsWidget(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                val displayTime = formatDisplayTime(tx.time)
-                                val subtitle = if (displayTime != null) {
-                                    "${tx.date} • $displayTime • Qty: ${tx.qty}"
-                                } else {
-                                    "${tx.date} • Qty: ${tx.qty}"
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    if (isSale) {
+                                        PaymentMethodBadge(method = tx.paymentMethod)
+                                    }
+                                    val displayTime = formatDisplayTime(tx.time)
+                                    val subtitle = if (displayTime != null) {
+                                        "${tx.date} • $displayTime"
+                                    } else {
+                                        "${tx.date} • Qty: ${tx.qty}"
+                                    }
+                                    Text(
+                                        text = subtitle,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.Normal
+                                        ),
+                                        color = KitchenColors.Slate400,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
-                                Text(
-                                    text = subtitle,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Normal
-                                    ),
-                                    color = KitchenColors.Slate400
-                                )
                             }
                         }
                         Spacer(modifier = Modifier.width(8.dp))

@@ -1,5 +1,6 @@
 package com.example.data.remote
 
+import com.example.data.local.AppDefaults
 import com.example.data.local.CustomerBalanceEntity
 import com.example.data.local.TransactionEntity
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +52,9 @@ private data class TransactionDto(
     val qty: Int,
     val amount: Double,
     val category: String? = null,
-    val time: String? = null
+    val time: String? = null,
+    val paymentMethod: String? = null,
+    val updatedAt: Long? = null
 )
 
 @Serializable
@@ -62,7 +65,8 @@ private data class BalanceDto(
     val product: String,
     val qty: Int,
     val amount: Double,
-    val status: String
+    val status: String,
+    val updatedAt: Long? = null
 )
 
 class GoogleSheetsSyncClient {
@@ -126,7 +130,9 @@ class GoogleSheetsSyncClient {
                         qty = it.qty,
                         amount = it.amount,
                         category = it.category,
-                        time = it.time
+                        time = it.time,
+                        paymentMethod = it.paymentMethod,
+                        updatedAt = it.updatedAt
                     )
                 },
                 balances = balances.map {
@@ -137,7 +143,8 @@ class GoogleSheetsSyncClient {
                         product = it.product,
                         qty = it.qty,
                         amount = it.amount,
-                        status = it.status
+                        status = it.status,
+                        updatedAt = it.updatedAt
                     )
                 }
             )
@@ -168,6 +175,15 @@ class GoogleSheetsSyncClient {
             val amount = obj.doubleValue("amount") ?: 0.0
             val category = obj.stringValue("category").takeIf { it.isNotBlank() }
             val time = normalizeSheetTime(obj.stringValue("time"))
+            val rawPayment = obj.stringValue("paymentMethod")
+                .ifBlank { obj.stringValue("payment_method") }
+                .takeIf { it.isNotBlank() }
+            val paymentMethod = if (type == "sale") {
+                rawPayment ?: AppDefaults.DEFAULT_PAYMENT_METHOD
+            } else {
+                null
+            }
+            val updatedAt = obj.longValue("updatedAt") ?: obj.longValue("updated_at") ?: 0L
             TransactionEntity(
                 id = id,
                 type = type,
@@ -176,7 +192,9 @@ class GoogleSheetsSyncClient {
                 qty = qty,
                 amount = amount,
                 category = category,
-                time = time
+                time = time,
+                paymentMethod = paymentMethod,
+                updatedAt = updatedAt
             )
         }
     }
@@ -192,6 +210,7 @@ class GoogleSheetsSyncClient {
             val qty = obj.intValue("qty")?.coerceAtLeast(1) ?: 1
             val amount = obj.doubleValue("amount") ?: 0.0
             val status = obj.stringValue("status").ifBlank { "Unpaid" }
+            val updatedAt = obj.longValue("updatedAt") ?: obj.longValue("updated_at") ?: 0L
             CustomerBalanceEntity(
                 id = id,
                 name = name,
@@ -199,7 +218,8 @@ class GoogleSheetsSyncClient {
                 product = product,
                 qty = qty,
                 amount = amount,
-                status = status
+                status = status,
+                updatedAt = updatedAt
             )
         }
     }
@@ -230,6 +250,11 @@ class GoogleSheetsSyncClient {
         fun todayString(): String = LocalDate.now().toString()
 
         fun currentTimeString(): String = LocalTime.now().format(TIME_24H_FORMATTER)
+
+        fun currentDisplayDateTime(): String {
+            val time = LocalTime.now().format(DateTimeFormatter.ofPattern("hh:mm a", Locale.US))
+            return "${todayString()} • $time"
+        }
 
         fun normalizeSheetTime(raw: String?): String? {
             if (raw.isNullOrBlank()) return null

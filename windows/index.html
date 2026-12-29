@@ -28,7 +28,10 @@
       --amber-700: #b45309;
       --amber-800: #92400e;
       --amber-900: #78350f;
+      --orange-50: #fff7ed;
+      --orange-100: #ffedd5;
       --orange-500: #f97316;
+      --orange-700: #c2410c;
       --emerald-50: #ecfdf5;
       --emerald-100: #d1fae5;
       --emerald-200: #a7f3d0;
@@ -36,6 +39,13 @@
       --emerald-600: #059669;
       --emerald-700: #047857;
       --emerald-800: #065f46;
+      --indigo-50: #eef2ff;
+      --indigo-100: #e0e7ff;
+      --indigo-600: #4f46e5;
+      --indigo-700: #4338ca;
+      --blue-50: #eff6ff;
+      --blue-100: #dbeafe;
+      --blue-700: #1d4ed8;
       --rose-50: #fff1f2;
       --rose-100: #ffe4e6;
       --rose-400: #fb7185;
@@ -214,17 +224,19 @@
     .sync-badge {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 11px;
+      gap: 6px;
+      font-size: 11.5px;
       font-weight: 600;
-      padding: 4px 10px;
+      padding: 5px 12px;
       border-radius: 999px;
       background: var(--slate-100);
-      color: var(--slate-500);
+      color: var(--slate-600);
     }
 
+    .sync-badge:hover { opacity: 0.9; }
     .sync-badge.syncing { background: var(--amber-100); color: var(--amber-700); }
     .sync-badge.synced { background: var(--emerald-100); color: var(--emerald-700); }
+    .sync-badge.pending { background: var(--amber-100); color: var(--amber-800); border: 1px solid var(--amber-200); }
     .sync-badge.error { background: var(--rose-100); color: var(--rose-700); }
 
     .topbar-right {
@@ -271,12 +283,29 @@
     .btn-emerald-soft { background: var(--emerald-50); color: var(--emerald-800); border: 1px solid var(--emerald-200); }
     .btn-emerald-soft:hover:not(:disabled) { background: var(--emerald-100); }
 
+    .btn-amber-soft { background: var(--amber-50); color: var(--amber-800); border: 1px solid var(--amber-200); }
+    .btn-amber-soft:hover:not(:disabled) { background: var(--amber-100); }
+
     .btn-sm { padding: 7px 12px; font-size: 12px; min-height: 34px; border-radius: 10px; }
     .btn-block { width: 100%; }
 
     /* Cards & Layout */
     .tab-pane { display: none; }
     .tab-pane.active { display: block; }
+
+    .pending-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--amber-50);
+      border: 1px solid var(--amber-200);
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .pending-banner.show { display: flex; }
 
     .hero-card {
       background: linear-gradient(135deg, var(--slate-900), var(--slate-800));
@@ -345,6 +374,28 @@
       gap: 16px;
       padding-top: 16px;
       border-top: 1px solid rgba(51, 65, 85, 0.7);
+    }
+
+    .hero-report-btn {
+      margin-top: 16px;
+      width: 100%;
+      background: rgba(251, 191, 36, 0.15);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: var(--amber-200);
+      border-radius: 13px;
+      padding: 11px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-report-btn:hover {
+      background: rgba(251, 191, 36, 0.24);
+      color: var(--white);
     }
 
     .metric-label { font-size: 12px; color: var(--slate-400); }
@@ -456,7 +507,7 @@
       padding: 4px;
       border-radius: 14px;
       gap: 4px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .seg-btn {
@@ -474,6 +525,138 @@
       box-shadow: var(--shadow-xs);
     }
 
+    /* Filter Chips & Filtered Summary */
+    .filter-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .filter-chip {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      color: var(--slate-600);
+    }
+
+    .filter-chip:hover { border-color: var(--slate-300); color: var(--slate-900); }
+    .filter-chip.active {
+      background: var(--slate-900);
+      border-color: var(--slate-900);
+      color: var(--white);
+    }
+
+    .custom-date-bar {
+      display: none;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .custom-date-bar.show { display: grid; }
+
+    .filtered-totals-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+    }
+
+    /* Payment Badges & Chips */
+    .pay-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-left: 6px;
+    }
+
+    .pay-cash { background: var(--emerald-50); color: var(--emerald-700); border: 1px solid var(--emerald-200); }
+    .pay-orange { background: var(--orange-50); color: var(--orange-700); border: 1px solid var(--orange-100); }
+    .pay-afrimoney { background: var(--indigo-50); color: var(--indigo-700); border: 1px solid var(--indigo-100); }
+    .pay-bank { background: var(--blue-50); color: var(--blue-700); border: 1px solid var(--blue-100); }
+
+    .pay-pills-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .pay-pill {
+      padding: 8px 12px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--slate-100);
+      color: var(--slate-700);
+      border: 1.5px solid transparent;
+    }
+
+    .pay-pill:hover { background: var(--slate-200); }
+    .pay-pill.active {
+      background: var(--emerald-50);
+      color: var(--emerald-800);
+      border-color: var(--emerald-600);
+    }
+
+    .pay-pill.tab-mode {
+      background: var(--amber-50);
+      color: var(--amber-800);
+    }
+
+    .pay-pill.tab-mode.active {
+      background: var(--amber-500);
+      color: var(--white);
+      border-color: var(--amber-600);
+    }
+
+    .charge-tab-box {
+      background: var(--amber-50);
+      border: 1px solid var(--amber-200);
+      border-radius: 14px;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .charge-tab-box.show { display: flex; }
+
+    .recent-cust-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cust-chip {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--white);
+      border: 1px solid var(--amber-200);
+      color: var(--amber-900);
+    }
+
+    .cust-chip:hover { background: var(--amber-100); }
+
     /* List rows */
     .list-stack { display: flex; flex-direction: column; gap: 10px; }
 
@@ -488,6 +671,15 @@
       border-radius: 14px;
     }
 
+    .row-item.clickable {
+      cursor: pointer;
+    }
+
+    .row-item.clickable:hover {
+      background: var(--emerald-50);
+      border-color: var(--emerald-200);
+    }
+
     .row-card {
       background: var(--white);
       border: 1px solid var(--slate-200);
@@ -498,6 +690,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      flex-wrap: wrap;
     }
 
     .row-left {
@@ -506,6 +699,13 @@
       gap: 12px;
       min-width: 0;
       flex: 1;
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .row-title {
@@ -599,7 +799,7 @@
     .badge-unpaid { background: var(--amber-100); color: var(--amber-800); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .badge-paid { background: var(--emerald-100); color: var(--emerald-800); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
 
-    /* Monthly Summary */
+    /* Reports (Daily & Monthly) */
     .summary-grid-2 {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -616,6 +816,15 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .date-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .progress-track {
@@ -627,10 +836,30 @@
       margin-top: 5px;
     }
 
-    .progress-fill {
-      height: 100%;
-      background: var(--rose-500);
-      border-radius: 999px;
+    .progress-fill { height: 100%; background: var(--rose-500); border-radius: 999px; }
+    .progress-fill-emerald { height: 100%; background: var(--emerald-600); border-radius: 999px; }
+    .progress-fill-amber { height: 100%; background: var(--amber-500); border-radius: 999px; }
+    .progress-fill-indigo { height: 100%; background: var(--indigo-600); border-radius: 999px; }
+
+    .rank-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--amber-100);
+      color: var(--amber-800);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .reports-two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
     }
 
     .sheets-banner {
@@ -644,6 +873,55 @@
       gap: 16px;
       margin-top: 18px;
       box-shadow: var(--shadow-md);
+      flex-wrap: wrap;
+    }
+
+    /* Receipt Preview Card */
+    .receipt-paper {
+      background: var(--slate-50);
+      border: 1.5px dashed var(--slate-300);
+      border-radius: 16px;
+      padding: 18px 20px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      color: var(--slate-900);
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    .receipt-center { text-align: center; }
+    .receipt-divider { border-top: 1px dashed var(--slate-300); margin: 10px 0; }
+    .receipt-row { display: flex; justify-content: space-between; gap: 10px; }
+    .receipt-total-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .shop-edit-box {
+      display: none;
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 14px;
+      padding: 12px;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .shop-edit-box.show { display: flex; }
+
+    /* Sync Health Box */
+    .sync-health-box {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 12.5px;
     }
 
     /* Modals */
@@ -676,7 +954,7 @@
     }
 
     .modal-dialog.modal-wide {
-      max-width: 880px;
+      max-width: 920px;
     }
 
     .modal-head {
@@ -775,7 +1053,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 210px;
+      max-height: 190px;
       overflow-y: auto;
     }
 
@@ -891,10 +1169,40 @@
 
     .toast.show { opacity: 1; transform: translateY(0); }
 
+    /* Dedicated Print Area */
+    .print-only { display: none; }
+
+    @media print {
+      body {
+        display: block;
+        background: #ffffff !important;
+        margin: 0;
+        padding: 0;
+      }
+      .sidebar, .main-area, .modal-backdrop, .toast {
+        display: none !important;
+      }
+      #printReceiptArea {
+        display: block !important;
+        width: 80mm;
+        max-width: 100%;
+        margin: 0 auto;
+        padding: 8mm 4mm;
+        font-family: 'Consolas', 'Courier New', monospace;
+        font-size: 12px;
+        color: #000000;
+        line-height: 1.5;
+      }
+      #printReceiptArea .receipt-divider {
+        border-top: 1px dashed #000000;
+        margin: 8px 0;
+      }
+    }
+
     @media (max-width: 900px) {
       .sidebar { width: 210px; }
       .main-area { margin-left: 210px; }
-      .dashboard-cols, .pos-layout { grid-template-columns: 1fr; }
+      .dashboard-cols, .pos-layout, .reports-two-col { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 720px) {
@@ -908,6 +1216,9 @@
 </head>
 <body>
 
+  <!-- Dedicated Print Target (visible only when printing a receipt) -->
+  <div id="printReceiptArea" class="print-only"></div>
+
   <!-- Desktop Left Sidebar -->
   <aside class="sidebar">
     <div class="brand">
@@ -920,7 +1231,7 @@
       </div>
       <div>
         <h1>Mom's Kitchen</h1>
-        <div class="brand-sub">Windows Desktop Edition</div>
+        <div class="brand-sub">Windows Desktop v1.2</div>
       </div>
     </div>
 
@@ -939,14 +1250,14 @@
       </button>
       <button class="nav-btn" id="nav-summary" onclick="switchTab('summary')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
-        Monthly Analytics
+        Reports (Daily &amp; Monthly)
       </button>
     </nav>
 
     <div class="sidebar-actions">
-      <button class="btn btn-emerald btn-block" onclick="openSaleModal()">+ New Sale (Calculator)</button>
+      <button class="btn btn-emerald btn-block" onclick="openSaleModal()">+ New Sale (Checkout)</button>
       <button class="btn btn-rose btn-block" onclick="openModal('expenseModal')">+ Add Expense</button>
-      <button class="btn btn-soft btn-block" onclick="openModal('spreadsheetModal')">Sheets Sync &amp; CSV</button>
+      <button class="btn btn-soft btn-block" onclick="openSheetsModal()">Smart Sync &amp; CSV</button>
     </div>
   </aside>
 
@@ -955,10 +1266,10 @@
     <header class="topbar">
       <div class="topbar-left">
         <span class="date-pill" id="currentDateDisplay">Loading date...</span>
-        <span class="sync-badge" id="syncStatusBadge">Ready</span>
+        <button class="sync-badge" id="syncStatusBadge" onclick="smartSyncToCloud(true)" title="Click to run Smart Pull-Merge-Push Sync">Ready</button>
       </div>
       <div class="topbar-right">
-        <button class="btn btn-emerald btn-sm" onclick="openModal('spreadsheetModal')">Sheets Sync</button>
+        <button class="btn btn-emerald btn-sm" onclick="openSheetsModal()">Smart Sync</button>
         <button class="btn btn-primary btn-sm" onclick="openSaleModal()">+ Add Sale</button>
       </div>
     </header>
@@ -966,6 +1277,14 @@
     <main class="content">
       <!-- TAB 1: DASHBOARD -->
       <section id="tab-dashboard" class="tab-pane active">
+        <div id="dashPendingSyncBanner" class="pending-banner">
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--amber-900);" id="dashPendingTitle">Offline changes waiting to sync</div>
+            <div style="font-size:11.5px;color:var(--amber-800);">Your sales &amp; edits are safely saved locally. Sync when back online.</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="smartSyncToCloud(true)">Sync Now</button>
+        </div>
+
         <div class="hero-card">
           <div class="hero-glow"></div>
           <div class="hero-top">
@@ -986,6 +1305,10 @@
               <div class="metric-val text-rose" id="dashTodayExpense">Le 0.00</div>
             </div>
           </div>
+          <button class="hero-report-btn" onclick="openTodayDailyReport()">
+            <span>View Daily Report (Top Dishes, Peak Hours &amp; Payment Totals)</span>
+            <span>Open →</span>
+          </button>
         </div>
 
         <div class="quick-grid">
@@ -995,7 +1318,7 @@
             </div>
             <div>
               <div style="font-size:14px;font-weight:700;color:var(--slate-900);">Add Sale</div>
-              <div style="font-size:11.5px;color:var(--slate-500);">Order cart, time &amp; total calculator</div>
+              <div style="font-size:11.5px;color:var(--slate-500);">Cart, payment method, tab &amp; receipt</div>
             </div>
           </button>
           <button class="quick-card" onclick="openModal('expenseModal')">
@@ -1029,7 +1352,7 @@
 
           <div class="card">
             <div class="card-header">
-              <div class="card-title">Recent Transactions</div>
+              <div class="card-title">Recent Transactions <span style="font-size:11px;font-weight:500;color:var(--slate-400);">(click sale for receipt)</span></div>
               <button class="link-btn" onclick="switchTab('transactions')">View All</button>
             </div>
             <div id="dashRecentList" class="list-stack"></div>
@@ -1042,7 +1365,7 @@
         <div class="section-head">
           <div>
             <h2>Sales &amp; Expenditure</h2>
-            <p>All recorded sales (with timestamps) and categorized expenses</p>
+            <p>Search, filter by date range, edit mistakes, or reprint customer receipts</p>
           </div>
           <div style="display:flex;gap:8px;">
             <button class="btn btn-emerald btn-sm" onclick="openSaleModal()">+ Sale</button>
@@ -1050,11 +1373,34 @@
           </div>
         </div>
 
+        <input type="text" id="txSearchInput" class="search-input" oninput="renderTransactions()" placeholder="Search dish, category, payment method, or date...">
+
         <div class="segmented">
           <button id="filterAllBtn" class="seg-btn active" onclick="setTxFilter('all')">All</button>
           <button id="filterSaleBtn" class="seg-btn" onclick="setTxFilter('sale')">Sales</button>
           <button id="filterExpenseBtn" class="seg-btn" onclick="setTxFilter('expense')">Expenses</button>
         </div>
+
+        <div class="filter-chips-row">
+          <button id="dateChipAll" class="filter-chip active" onclick="setTxDatePreset('all')">All Dates</button>
+          <button id="dateChipToday" class="filter-chip" onclick="setTxDatePreset('today')">Today</button>
+          <button id="dateChip7" class="filter-chip" onclick="setTxDatePreset('7days')">7 Days</button>
+          <button id="dateChipMonth" class="filter-chip" onclick="setTxDatePreset('month')">This Month</button>
+          <button id="dateChipCustom" class="filter-chip" onclick="setTxDatePreset('custom')">Custom Range</button>
+        </div>
+
+        <div id="txCustomDateRow" class="custom-date-bar">
+          <div>
+            <label class="field-label" for="txDateFrom">From Date</label>
+            <input type="date" id="txDateFrom" class="field-input" onchange="renderTransactions()">
+          </div>
+          <div>
+            <label class="field-label" for="txDateTo">To Date</label>
+            <input type="date" id="txDateTo" class="field-input" onchange="renderTransactions()">
+          </div>
+        </div>
+
+        <div id="txFilteredSummaryBar" class="filtered-totals-bar"></div>
 
         <div id="transactionsListContainer" class="list-stack"></div>
       </section>
@@ -1064,7 +1410,7 @@
         <div class="section-head">
           <div>
             <h2>Customer Balances</h2>
-            <p>Track pending tabs &amp; credit payments</p>
+            <p>Track pending tabs, edit records, &amp; settle payments</p>
           </div>
           <button class="btn btn-primary btn-sm" onclick="openModal('balanceModal')">+ Add Tab</button>
         </div>
@@ -1090,79 +1436,179 @@
         <div id="balancesListContainer" class="list-stack"></div>
       </section>
 
-      <!-- TAB 4: MONTHLY SUMMARY -->
+      <!-- TAB 4: REPORTS (DAILY & MONTHLY) -->
       <section id="tab-summary" class="tab-pane">
         <div class="section-head">
           <div>
-            <h2>Monthly Analytics</h2>
-            <p>Automatic end-of-month calculations</p>
+            <h2>Kitchen Profit Reports</h2>
+            <p>End-of-day closing summary, top dishes, peak hours &amp; monthly analytics</p>
           </div>
-          <input type="month" id="summaryMonthPicker" class="field-input" style="width:auto;" onchange="renderMonthlySummary()">
         </div>
 
-        <div class="card" style="display:flex;flex-direction:column;gap:16px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--slate-100);">
-            <span style="font-size:11.5px;font-weight:700;color:var(--slate-400);text-transform:uppercase;">Report Period</span>
-            <span style="font-size:12.5px;font-weight:600;background:var(--slate-100);color:var(--slate-700);padding:4px 12px;border-radius:999px;" id="summaryMonthLabel">Month</span>
+        <div class="segmented">
+          <button id="reportModeDailyBtn" class="seg-btn active" onclick="setSummaryMode('daily')">Daily Closing Report</button>
+          <button id="reportModeMonthlyBtn" class="seg-btn" onclick="setSummaryMode('monthly')">Monthly Analytics</button>
+        </div>
+
+        <!-- DAILY REPORT VIEW -->
+        <div id="dailyReportView">
+          <div class="card" style="display:flex;flex-direction:column;gap:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--slate-100);">
+              <div class="date-stepper">
+                <button class="btn btn-soft btn-sm" onclick="shiftDailyReportDate(-1)">‹ Prev Day</button>
+                <input type="date" id="dailyReportDatePicker" class="field-input" style="width:auto;" onchange="renderDailySummary()">
+                <button class="btn btn-soft btn-sm" onclick="shiftDailyReportDate(1)">Next Day ›</button>
+                <button class="btn btn-amber-soft btn-sm" onclick="jumpDailyReportToday()">Today</button>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-soft btn-sm" onclick="copyDailyReportText()">Copy Closing Text</button>
+                <button class="btn btn-emerald btn-sm" onclick="shareDailyReportWhatsApp()">WhatsApp Report</button>
+              </div>
+            </div>
+
+            <div class="summary-grid-2">
+              <div class="summary-box-emerald">
+                <div style="font-size:12px;font-weight:600;color:var(--emerald-700);">Daily Sales</div>
+                <div style="font-size:22px;font-weight:700;color:var(--emerald-800);margin-top:4px;" id="dailyTotalSales">Le 0.00</div>
+              </div>
+              <div class="summary-box-rose">
+                <div style="font-size:12px;font-weight:600;color:var(--rose-700);">Daily Expenditure</div>
+                <div style="font-size:22px;font-weight:700;color:var(--rose-800);margin-top:4px;" id="dailyTotalExpense">Le 0.00</div>
+              </div>
+            </div>
+
+            <div class="summary-profit-bar">
+              <div>
+                <div style="font-size:11.5px;color:var(--slate-400);text-transform:uppercase;">Net Daily Profit</div>
+                <div style="font-size:26px;font-weight:700;margin-top:2px;" id="dailyNetProfit">Le 0.00</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:12px;color:var(--slate-400);">Profit Margin</div>
+                <div style="font-size:18px;font-weight:700;color:var(--amber-400);" id="dailyProfitMargin">0%</div>
+              </div>
+            </div>
+
+            <div class="summary-grid-2">
+              <div class="row-item">
+                <span style="font-size:12.5px;color:var(--slate-500);">Sales Orders</span>
+                <strong id="dailySalesCount">0</strong>
+              </div>
+              <div class="row-item">
+                <span style="font-size:12.5px;color:var(--slate-500);">Expense Entries</span>
+                <strong id="dailyExpenseCount">0</strong>
+              </div>
+            </div>
           </div>
 
-          <div class="summary-grid-2">
-            <div class="summary-box-emerald">
-              <div style="font-size:12px;font-weight:600;color:var(--emerald-700);">Total Earnings</div>
-              <div style="font-size:22px;font-weight:700;color:var(--emerald-800);margin-top:4px;" id="monthlyTotalEarnings">Le 0.00</div>
+          <div class="reports-two-col">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Payment Method Reconciliation</div>
+              </div>
+              <div id="dailyPaymentBreakdown" class="list-stack"></div>
             </div>
-            <div class="summary-box-rose">
-              <div style="font-size:12px;font-weight:600;color:var(--rose-700);">Total Expenditure</div>
-              <div style="font-size:22px;font-weight:700;color:var(--rose-800);margin-top:4px;" id="monthlyTotalExpense">Le 0.00</div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Top-Selling Dishes</div>
+              </div>
+              <div id="dailyTopDishes" class="list-stack"></div>
             </div>
           </div>
 
-          <div class="summary-profit-bar">
-            <div>
-              <div style="font-size:11.5px;color:var(--slate-400);text-transform:uppercase;">Net Monthly Profit</div>
-              <div style="font-size:26px;font-weight:700;margin-top:2px;" id="monthlyNetProfit">Le 0.00</div>
+          <div class="card" style="margin-top:16px;">
+            <div class="card-header">
+              <div class="card-title">Peak Sales Hours</div>
+              <span style="font-size:12px;font-weight:600;color:var(--amber-700);" id="dailyPeakBadge"></span>
             </div>
-            <div style="text-align:right;">
-              <div style="font-size:12px;color:var(--slate-400);">Profit Margin</div>
-              <div style="font-size:18px;font-weight:700;color:var(--amber-400);" id="monthlyProfitMargin">0%</div>
+            <div id="dailyPeakHours" class="list-stack"></div>
+          </div>
+        </div>
+
+        <!-- MONTHLY REPORT VIEW -->
+        <div id="monthlyReportView" style="display:none;">
+          <div class="card" style="display:flex;flex-direction:column;gap:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--slate-100);flex-wrap:wrap;gap:10px;">
+              <div>
+                <span style="font-size:11.5px;font-weight:700;color:var(--slate-400);text-transform:uppercase;">Report Period</span>
+                <span style="font-size:12.5px;font-weight:600;background:var(--slate-100);color:var(--slate-700);padding:4px 12px;border-radius:999px;margin-left:8px;" id="summaryMonthLabel">Month</span>
+              </div>
+              <input type="month" id="summaryMonthPicker" class="field-input" style="width:auto;" onchange="renderMonthlySummary()">
+            </div>
+
+            <div class="summary-grid-2">
+              <div class="summary-box-emerald">
+                <div style="font-size:12px;font-weight:600;color:var(--emerald-700);">Total Earnings</div>
+                <div style="font-size:22px;font-weight:700;color:var(--emerald-800);margin-top:4px;" id="monthlyTotalEarnings">Le 0.00</div>
+              </div>
+              <div class="summary-box-rose">
+                <div style="font-size:12px;font-weight:600;color:var(--rose-700);">Total Expenditure</div>
+                <div style="font-size:22px;font-weight:700;color:var(--rose-800);margin-top:4px;" id="monthlyTotalExpense">Le 0.00</div>
+              </div>
+            </div>
+
+            <div class="summary-profit-bar">
+              <div>
+                <div style="font-size:11.5px;color:var(--slate-400);text-transform:uppercase;">Net Monthly Profit</div>
+                <div style="font-size:26px;font-weight:700;margin-top:2px;" id="monthlyNetProfit">Le 0.00</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:12px;color:var(--slate-400);">Profit Margin</div>
+                <div style="font-size:18px;font-weight:700;color:var(--amber-400);" id="monthlyProfitMargin">0%</div>
+              </div>
+            </div>
+
+            <div class="summary-grid-2">
+              <div class="row-item">
+                <span style="font-size:12.5px;color:var(--slate-500);">Sales Entries</span>
+                <strong id="monthlySalesCount">0</strong>
+              </div>
+              <div class="row-item">
+                <span style="font-size:12.5px;color:var(--slate-500);">Expense Entries</span>
+                <strong id="monthlyExpenseCount">0</strong>
+              </div>
+            </div>
+
+            <div style="padding-top:12px;border-top:1px solid var(--slate-100);">
+              <div style="font-size:11.5px;font-weight:700;color:var(--slate-500);text-transform:uppercase;margin-bottom:12px;">Expense Breakdown by Category</div>
+              <div id="monthlyCategoryBreakdown" class="list-stack"></div>
             </div>
           </div>
 
-          <div class="summary-grid-2">
-            <div class="row-item">
-              <span style="font-size:12.5px;color:var(--slate-500);">Sales Entries</span>
-              <strong id="monthlySalesCount">0</strong>
+          <div class="reports-two-col">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Monthly Payment Methods</div>
+              </div>
+              <div id="monthlyPaymentBreakdown" class="list-stack"></div>
             </div>
-            <div class="row-item">
-              <span style="font-size:12.5px;color:var(--slate-500);">Expense Entries</span>
-              <strong id="monthlyExpenseCount">0</strong>
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Top Monthly Dishes</div>
+              </div>
+              <div id="monthlyTopDishes" class="list-stack"></div>
             </div>
-          </div>
-
-          <div style="padding-top:12px;border-top:1px solid var(--slate-100);">
-            <div style="font-size:11.5px;font-weight:700;color:var(--slate-500);text-transform:uppercase;margin-bottom:12px;">Expense Breakdown by Category</div>
-            <div id="monthlyCategoryBreakdown" class="list-stack"></div>
           </div>
         </div>
 
         <div class="sheets-banner">
           <div>
-            <div style="font-size:15px;font-weight:700;">Spreadsheet Synced</div>
-            <div style="font-size:12.5px;color:var(--amber-100);margin-top:2px;">Same cloud Google Sheet shared with your Android app.</div>
+            <div style="font-size:15px;font-weight:700;">Smart Pull-Merge-Push Sync</div>
+            <div style="font-size:12.5px;color:var(--amber-100);margin-top:2px;">Conflict-safe Google Sheet sync shared between Windows and Android.</div>
           </div>
-          <button class="btn" style="background:var(--white);color:var(--amber-700);" onclick="openModal('spreadsheetModal')">Configure Sheets</button>
+          <button class="btn" style="background:var(--white);color:var(--amber-700);" onclick="openSheetsModal()">Configure &amp; Sync</button>
         </div>
       </section>
     </main>
   </div>
 
-  <!-- MODAL: ADD SALE WITH TIMING + MULTI-ITEM ORDER CART & CALCULATOR -->
+  <!-- MODAL: ADD SALE WITH TIMING, PAYMENT METHOD, CHARGE-TO-TAB & CALCULATOR -->
   <div id="saleModal" class="modal-backdrop">
     <div class="modal-dialog modal-wide">
       <div class="modal-head">
         <div class="modal-head-title">
           <span class="icon-box icon-emerald" style="width:36px;height:36px;border-radius:11px;">+</span>
-          <span>Add Daily Sale &amp; Order Calculator</span>
+          <span>New Sale &amp; Order Checkout</span>
         </div>
         <button class="close-btn" onclick="closeModal('saleModal')" aria-label="Close">✕</button>
       </div>
@@ -1197,6 +1643,17 @@
               <button type="button" class="btn btn-dark btn-sm" onclick="addCustomItemToCart()">+ Add</button>
             </div>
           </div>
+
+          <div>
+            <label class="field-label">Payment Method or Charge to Tab</label>
+            <div id="salePaymentPills" class="pay-pills-grid"></div>
+          </div>
+
+          <div id="chargeToTabBox" class="charge-tab-box">
+            <label class="field-label" for="saleTabCustomerName" style="color:var(--amber-900);margin-bottom:2px;">Customer Name (Charge to Unpaid Tab)</label>
+            <input type="text" id="saleTabCustomerName" class="field-input" style="background:var(--white);" placeholder="Enter or pick customer name..." oninput="renderOrderCalculator()">
+            <div id="recentTabCustomers" class="recent-cust-chips"></div>
+          </div>
         </div>
 
         <!-- Right column: Order Cart & Pre-Confirmation Total + Change Calculator -->
@@ -1220,18 +1677,188 @@
               <span style="font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;" id="calcGrandTotal">Le 0.00</span>
             </div>
 
-            <div style="border-top:1px solid var(--slate-700);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+            <div id="cashCalculatorSection" style="border-top:1px solid var(--slate-700);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
               <label style="font-size:11px;font-weight:600;color:var(--slate-400);" for="calcCashReceived">Cash Received (Optional — Calculate Change)</label>
               <input type="number" step="0.01" min="0" id="calcCashReceived" class="calc-input" placeholder="Enter cash paid by customer (Le)" oninput="renderChangeDue()">
               <div id="quickCashChips" class="quick-cash-row"></div>
               <div id="changeDueBox" style="display:none;" class="change-box change-ok"></div>
             </div>
+
+            <div id="digitalPayNote" style="display:none;border-top:1px solid var(--slate-700);padding-top:10px;font-size:12px;color:var(--slate-300);"></div>
           </div>
 
           <button type="button" id="confirmSaleBtn" class="btn btn-emerald btn-block" style="min-height:48px;font-size:14px;" onclick="confirmAndSaveSale()" disabled>
             Add Items to Calculate Total
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CUSTOMER RECEIPT POPUP -->
+  <div id="receiptModal" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div class="modal-head-title">
+          <span class="icon-box icon-emerald" style="width:36px;height:36px;border-radius:11px;">✓</span>
+          <span>Customer Receipt</span>
+        </div>
+        <button class="close-btn" onclick="closeModal('receiptModal')" aria-label="Close">✕</button>
+      </div>
+
+      <div id="receiptPreviewContent" class="receipt-paper"></div>
+
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" class="link-btn" onclick="toggleShopEditBox()">Customize Receipt Header (Tagline / Phone)</button>
+      </div>
+
+      <div id="shopEditBox" class="shop-edit-box">
+        <div>
+          <label class="field-label" for="shopTaglineInput">Shop Tagline</label>
+          <input type="text" id="shopTaglineInput" class="field-input" placeholder="Fresh Home-Cooked Meals Daily">
+        </div>
+        <div>
+          <label class="field-label" for="shopPhoneInput">Shop Phone (Optional)</label>
+          <input type="text" id="shopPhoneInput" class="field-input" placeholder="e.g., +232 76 123 456">
+        </div>
+        <button type="button" class="btn btn-dark btn-sm" onclick="saveShopInfo()">Save Receipt Header</button>
+      </div>
+
+      <div class="grid-2">
+        <button type="button" class="btn btn-dark" onclick="printCurrentReceipt()">Print Receipt</button>
+        <button type="button" class="btn btn-emerald" onclick="shareCurrentReceiptWhatsApp()">WhatsApp Share</button>
+      </div>
+      <div class="grid-2">
+        <button type="button" class="btn btn-soft" onclick="copyCurrentReceiptText()">Copy Receipt Text</button>
+        <button type="button" class="btn btn-primary" onclick="closeModal('receiptModal')">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT TRANSACTION -->
+  <div id="editTxModal" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div class="modal-head-title">
+          <span class="icon-box icon-amber" style="width:36px;height:36px;border-radius:11px;">✎</span>
+          <span id="editTxTitle">Edit Transaction</span>
+        </div>
+        <button class="close-btn" onclick="closeModal('editTxModal')" aria-label="Close">✕</button>
+      </div>
+      <form onsubmit="handleUpdateTransaction(event)" style="display:flex;flex-direction:column;gap:12px;">
+        <input type="hidden" id="editTxId">
+        <input type="hidden" id="editTxType">
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="editTxDate">Date</label>
+            <input type="date" id="editTxDate" class="field-input" required>
+          </div>
+          <div id="editTxTimeWrap">
+            <label class="field-label" for="editTxTime">Sale Time</label>
+            <input type="time" id="editTxTime" class="field-input">
+          </div>
+        </div>
+
+        <div id="editTxCategoryWrap" style="display:none;">
+          <label class="field-label" for="editTxCategory">Expense Category</label>
+          <select id="editTxCategory" class="field-select">
+            <option value="Ingredients">Ingredients &amp; Food Supplies</option>
+            <option value="Gas & Fuel">Gas, Charcoal &amp; Fuel</option>
+            <option value="Staff Wages">Staff Wages &amp; Allowances</option>
+            <option value="Utilities & Rent">Utilities, Water &amp; Rent</option>
+            <option value="Packaging & Other">Packaging &amp; Miscellaneous</option>
+          </select>
+        </div>
+
+        <div id="editTxPaymentWrap">
+          <label class="field-label">Payment Method</label>
+          <div id="editTxPaymentPills" class="pay-pills-grid"></div>
+        </div>
+
+        <div>
+          <label class="field-label" for="editTxProduct">Item / Description</label>
+          <input type="text" id="editTxProduct" class="field-input" required>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="editTxQty">Quantity</label>
+            <input type="number" min="1" id="editTxQty" class="field-input" required>
+          </div>
+          <div>
+            <label class="field-label" for="editTxAmount">Amount (Le)</label>
+            <input type="number" step="0.01" min="0" id="editTxAmount" class="field-input" required>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top:4px;">Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT CUSTOMER BALANCE -->
+  <div id="editBalanceModal" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div class="modal-head-title">
+          <span class="icon-box icon-amber" style="width:36px;height:36px;border-radius:11px;">✎</span>
+          <span>Edit Customer Balance</span>
+        </div>
+        <button class="close-btn" onclick="closeModal('editBalanceModal')" aria-label="Close">✕</button>
+      </div>
+      <form onsubmit="handleUpdateBalance(event)" style="display:flex;flex-direction:column;gap:12px;">
+        <input type="hidden" id="editBalId">
+        <div>
+          <label class="field-label" for="editBalName">Customer Name</label>
+          <input type="text" id="editBalName" class="field-input" required>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="editBalDate">Date</label>
+            <input type="date" id="editBalDate" class="field-input" required>
+          </div>
+          <div>
+            <label class="field-label" for="editBalStatus">Status</label>
+            <select id="editBalStatus" class="field-select">
+              <option value="Unpaid">Unpaid</option>
+              <option value="Paid">Paid</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="editBalProduct">Order Description</label>
+          <input type="text" id="editBalProduct" class="field-input" required>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="editBalQty">Quantity</label>
+            <input type="number" min="1" id="editBalQty" class="field-input" required>
+          </div>
+          <div>
+            <label class="field-label" for="editBalAmount">Amount Owed (Le)</label>
+            <input type="number" step="0.01" min="0" id="editBalAmount" class="field-input" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top:4px;">Save Balance Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM DELETE -->
+  <div id="confirmDeleteModal" class="modal-backdrop">
+    <div class="modal-dialog" style="max-width:420px;">
+      <div class="modal-head">
+        <div class="modal-head-title">
+          <span class="icon-box icon-rose" style="width:36px;height:36px;border-radius:11px;">!</span>
+          <span id="confirmDeleteTitle">Delete Record?</span>
+        </div>
+        <button class="close-btn" onclick="closeModal('confirmDeleteModal')" aria-label="Close">✕</button>
+      </div>
+      <p id="confirmDeleteMessage" style="font-size:13.5px;color:var(--slate-600);line-height:1.5;"></p>
+      <div class="grid-2">
+        <button type="button" class="btn btn-soft" onclick="closeModal('confirmDeleteModal')">Cancel</button>
+        <button type="button" class="btn btn-rose" onclick="executeConfirmedDelete()">Delete</button>
       </div>
     </div>
   </div>
@@ -1338,6 +1965,10 @@
           <label class="field-label" for="partialPayAmount">Amount Paid Now (Le)</label>
           <input type="number" step="0.01" min="0.01" id="partialPayAmount" class="field-input" placeholder="0.00" required>
         </div>
+        <div>
+          <label class="field-label">Payment Method</label>
+          <div id="partialPaymentPills" class="pay-pills-grid"></div>
+        </div>
         <button type="submit" class="btn btn-emerald btn-block">Confirm Payment</button>
       </form>
     </div>
@@ -1361,26 +1992,36 @@
     </div>
   </div>
 
-  <!-- MODAL: GOOGLE SHEETS SYNC -->
+  <!-- MODAL: GOOGLE SHEETS SMART SYNC -->
   <div id="spreadsheetModal" class="modal-backdrop">
     <div class="modal-dialog">
       <div class="modal-head">
-        <div class="modal-head-title"><span>Google Sheets Real-Time Sync</span></div>
+        <div class="modal-head-title"><span>Google Sheets Smart Sync</span></div>
         <button class="close-btn" onclick="closeModal('spreadsheetModal')" aria-label="Close">✕</button>
       </div>
+
+      <div class="sync-health-box">
+        <div>
+          <div style="font-weight:700;color:var(--slate-800);" id="syncHealthStatus">All synced</div>
+          <div style="font-size:11.5px;color:var(--slate-500);margin-top:2px;" id="syncHealthLast">Last synced: Never</div>
+        </div>
+        <span class="badge-paid" id="syncPendingPill">0 pending</span>
+      </div>
+
       <p style="font-size:12.5px;color:var(--slate-500);line-height:1.5;">
-        Make sure your Apps Script Web App is deployed with Access set to <strong style="color:var(--slate-800);">"Anyone"</strong> and a <strong style="color:var(--slate-800);">New Version</strong> is published.
+        Smart Sync safely pulls the latest Android &amp; Windows records, merges edits by timestamp and deleted IDs, and pushes the unified ledger back to your Google Sheet.
       </p>
+
       <div style="display:flex;flex-direction:column;gap:10px;">
         <div>
           <label class="field-label" for="scriptUrlInput">Google Apps Script Web App URL</label>
           <input type="url" id="scriptUrlInput" class="field-input" placeholder="https://script.google.com/macros/s/.../exec">
         </div>
+        <button class="btn btn-emerald btn-block" onclick="smartSyncToCloud(true)">Smart Sync Now (Pull + Merge + Push)</button>
         <div class="grid-2">
-          <button class="btn btn-dark" onclick="saveScriptUrl()">Save URL</button>
-          <button class="btn btn-emerald" onclick="syncToCloud()">Push to Sheet</button>
+          <button class="btn btn-dark btn-sm" onclick="saveScriptUrl()">Save URL</button>
+          <button class="btn btn-primary btn-sm" onclick="pullFromCloud()">Force Pull</button>
         </div>
-        <button class="btn btn-primary btn-block" onclick="pullFromCloud()">Pull Data from Google Sheet</button>
         <a href="https://docs.google.com/spreadsheets/d/e/2PACX-1vT01NDZ7jX62zqMlPVN2pVyF8_cbSA3KXtZY00Koh0mtN3Yy8C5bZWHw7nRTHa-tsiFlNNguyRVaXJT/pubhtml" target="_blank" rel="noopener noreferrer" class="btn btn-emerald-soft btn-block" style="text-decoration:none;">
           Open Live Google Sheet View
         </a>
@@ -1397,6 +2038,10 @@
 
   <script>
     const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwojylnsoCuy5nGj-F9GOylS7NI64wFPDeIn8IrQrQx3bamS9r3hegLM2CAYIFGuShy/exec";
+    const PAYMENT_METHODS = ["Cash", "Orange Money", "Afrimoney", "Bank Transfer"];
+    const CHARGE_TO_TAB = "Charge to Tab";
+    const DEFAULT_SHOP_TAGLINE = "Fresh Home-Cooked Meals Daily";
+
     const defaultMenuItems = [
       { id: 1, name: "Jollof Rice & Chicken", price: 50 },
       { id: 2, name: "Cassava Leaves & Rice", price: 45 },
@@ -1412,10 +2057,24 @@
       menuItems: JSON.parse(localStorage.getItem('moms_kitchen_menu')) || defaultMenuItems
     };
 
+    let syncTombstones = JSON.parse(localStorage.getItem('moms_kitchen_tombstones')) || [];
+    let pendingChanges = parseInt(localStorage.getItem('moms_kitchen_pending_changes') || '0', 10) || 0;
+    let lastSyncedAt = localStorage.getItem('moms_kitchen_last_synced') || '';
+    let shopTagline = localStorage.getItem('moms_kitchen_shop_tagline') || DEFAULT_SHOP_TAGLINE;
+    let shopPhone = localStorage.getItem('moms_kitchen_shop_phone') || '';
+
     let currentTxFilter = 'all';
+    let currentTxDatePreset = 'all';
     let currentBalanceFilter = 'all';
+    let currentSummaryMode = 'daily';
     let orderCart = [];
     let nextCartLineId = 1;
+    let selectedSalePaymentMode = 'Cash';
+    let selectedEditTxPaymentMethod = 'Cash';
+    let selectedPartialPaymentMethod = 'Cash';
+    let currentReceiptData = null;
+    let pendingDeleteAction = null;
+    let isSyncInFlight = false;
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -1438,6 +2097,11 @@
     function getCurrentTimeString() {
       const now = new Date();
       return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function getCurrentDisplayDateTime() {
+      const now = new Date();
+      return `${getTodayString()} ${formatDisplayTime(getCurrentTimeString())}`;
     }
 
     function formatDisplayTime(time24) {
@@ -1472,10 +2136,57 @@
       return str.length <= 12 ? str : '';
     }
 
-    function saveData() {
+    function getPaymentBadgeClass(method) {
+      switch (method) {
+        case 'Orange Money': return 'pay-orange';
+        case 'Afrimoney': return 'pay-afrimoney';
+        case 'Bank Transfer': return 'pay-bank';
+        default: return 'pay-cash';
+      }
+    }
+
+    function renderPaymentBadge(t) {
+      if (t.type !== 'sale') return '';
+      const method = t.paymentMethod || 'Cash';
+      return `<span class="pay-badge ${getPaymentBadgeClass(method)}">${escapeHtml(method)}</span>`;
+    }
+
+    function persistLocalOnly() {
       localStorage.setItem('moms_kitchen_transactions', JSON.stringify(appData.transactions));
       localStorage.setItem('moms_kitchen_balances', JSON.stringify(appData.balances));
-      autoSyncToCloud();
+      localStorage.setItem('moms_kitchen_tombstones', JSON.stringify(syncTombstones));
+      localStorage.setItem('moms_kitchen_pending_changes', String(pendingChanges));
+      localStorage.setItem('moms_kitchen_last_synced', lastSyncedAt);
+      updatePendingIndicators();
+    }
+
+    function saveDataAndSmartSync() {
+      pendingChanges += 1;
+      persistLocalOnly();
+      smartSyncToCloud(false);
+    }
+
+    function updatePendingIndicators() {
+      const banner = document.getElementById('dashPendingSyncBanner');
+      const title = document.getElementById('dashPendingTitle');
+      if (banner) {
+        if (pendingChanges > 0) {
+          banner.classList.add('show');
+          title.textContent = `${pendingChanges} offline ${pendingChanges === 1 ? 'change' : 'changes'} waiting to sync`;
+        } else {
+          banner.classList.remove('show');
+        }
+      }
+
+      const healthStatus = document.getElementById('syncHealthStatus');
+      const healthLast = document.getElementById('syncHealthLast');
+      const pill = document.getElementById('syncPendingPill');
+      if (healthStatus && healthLast && pill) {
+        healthStatus.textContent = pendingChanges > 0 ? 'Pending offline changes' : 'All records up to date';
+        healthLast.textContent = `Last synced: ${lastSyncedAt || 'Not synced yet'}`;
+        pill.textContent = `${pendingChanges} pending`;
+        pill.className = pendingChanges > 0 ? 'badge-unpaid' : 'badge-paid';
+      }
     }
 
     function showToast(msg) {
@@ -1483,7 +2194,7 @@
       document.getElementById('toastMessage').textContent = msg;
       toast.classList.add('show');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+      window._toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
     }
 
     function updateSyncBadge(status, text) {
@@ -1498,7 +2209,13 @@
         const nav = document.getElementById(`nav-${t}`);
         if (nav) nav.classList.toggle('active', t === tabId);
       });
-      if (tabId === 'summary') renderMonthlySummary();
+      if (tabId === 'summary') renderReports();
+    }
+
+    function openTodayDailyReport() {
+      document.getElementById('dailyReportDatePicker').value = getTodayString();
+      setSummaryMode('daily');
+      switchTab('summary');
     }
 
     function openModal(id) {
@@ -1507,21 +2224,77 @@
       document.getElementById(id).classList.add('open');
     }
 
+    function openSheetsModal() {
+      updatePendingIndicators();
+      openModal('spreadsheetModal');
+    }
+
     function closeModal(id) {
       document.getElementById(id).classList.remove('open');
     }
 
-    // --- MULTI-ITEM ORDER CART & CALCULATOR ---
+    // --- MULTI-ITEM ORDER CART, PAYMENT METHODS, CHARGE-TO-TAB & CALCULATOR ---
     function openSaleModal() {
       orderCart = [];
+      selectedSalePaymentMode = 'Cash';
       document.getElementById('saleDate').value = getTodayString();
       document.getElementById('saleTime').value = getCurrentTimeString();
       document.getElementById('customItemName').value = '';
       document.getElementById('customItemPrice').value = '';
       document.getElementById('calcCashReceived').value = '';
+      document.getElementById('saleTabCustomerName').value = '';
+      renderSalePaymentPills();
+      renderRecentCustomerChips();
       renderQuickMenu();
       renderOrderCalculator();
       openModal('saleModal');
+    }
+
+    function renderSalePaymentPills() {
+      const container = document.getElementById('salePaymentPills');
+      const modes = [...PAYMENT_METHODS, CHARGE_TO_TAB];
+      container.innerHTML = modes.map((mode) => {
+        const isTab = mode === CHARGE_TO_TAB;
+        const active = selectedSalePaymentMode === mode ? 'active' : '';
+        return `<button type="button" class="pay-pill ${isTab ? 'tab-mode' : ''} ${active}" onclick="selectSalePaymentMode('${escapeHtml(mode)}')">${escapeHtml(mode)}</button>`;
+      }).join('');
+
+      const isCash = selectedSalePaymentMode === 'Cash';
+      const isTab = selectedSalePaymentMode === CHARGE_TO_TAB;
+
+      document.getElementById('cashCalculatorSection').style.display = isCash ? 'flex' : 'none';
+      document.getElementById('chargeToTabBox').classList.toggle('show', isTab);
+
+      const noteEl = document.getElementById('digitalPayNote');
+      if (!isCash && !isTab) {
+        noteEl.style.display = 'block';
+        noteEl.textContent = `Exact ${selectedSalePaymentMode} payment will be recorded on the receipt and daily reconciliation.`;
+      } else if (isTab) {
+        noteEl.style.display = 'block';
+        noteEl.textContent = 'This order will be added to Customer Balances as an Unpaid tab.';
+      } else {
+        noteEl.style.display = 'none';
+      }
+      renderOrderCalculator();
+    }
+
+    function selectSalePaymentMode(mode) {
+      selectedSalePaymentMode = mode;
+      renderSalePaymentPills();
+    }
+
+    function renderRecentCustomerChips() {
+      const names = [...new Set(appData.balances.map((b) => (b.name || '').trim()).filter(Boolean))].slice(0, 6);
+      const container = document.getElementById('recentTabCustomers');
+      if (!container) return;
+      container.innerHTML = names.map((name) => `
+        <button type="button" class="cust-chip" onclick="pickTabCustomer('${escapeHtml(name).replace(/'/g, "\\'")}')">${escapeHtml(name)}</button>
+      `).join('');
+    }
+
+    function pickTabCustomer(name) {
+      document.getElementById('saleTabCustomerName').value = name;
+      renderOrderCalculator();
     }
 
     function addMenuDishToCart(name, price) {
@@ -1632,12 +2405,23 @@
       }
 
       const confirmBtn = document.getElementById('confirmSaleBtn');
-      if (effective.length > 0) {
-        confirmBtn.disabled = false;
-        confirmBtn.textContent = `Confirm & Save Sale (${formatLe(grandTotal)})`;
-      } else {
+      const isTab = selectedSalePaymentMode === CHARGE_TO_TAB;
+      const tabName = (document.getElementById('saleTabCustomerName').value || '').trim();
+
+      if (effective.length === 0) {
         confirmBtn.disabled = true;
+        confirmBtn.className = 'btn btn-emerald btn-block';
         confirmBtn.textContent = 'Add Items to Calculate Total';
+      } else if (isTab) {
+        confirmBtn.disabled = !tabName;
+        confirmBtn.className = 'btn btn-primary btn-block';
+        confirmBtn.textContent = tabName
+          ? `Charge to ${tabName}'s Tab (${formatLe(grandTotal)})`
+          : 'Enter Customer Name to Charge Tab';
+      } else {
+        confirmBtn.disabled = false;
+        confirmBtn.className = 'btn btn-emerald btn-block';
+        confirmBtn.textContent = `Confirm & Save ${selectedSalePaymentMode} Sale (${formatLe(grandTotal)})`;
       }
 
       renderChangeDue();
@@ -1654,7 +2438,7 @@
       const raw = document.getElementById('calcCashReceived').value;
       const box = document.getElementById('changeDueBox');
 
-      if (!raw || grandTotal <= 0) {
+      if (!raw || grandTotal <= 0 || selectedSalePaymentMode !== 'Cash') {
         box.style.display = 'none';
         return;
       }
@@ -1685,21 +2469,341 @@
       const productSummary = effective.length === 1
         ? effective[0].name
         : effective.map((i) => `${i.qty}x ${i.name}`).join(', ');
+      const nowMs = Date.now();
 
-      appData.transactions.push({
-        id: Date.now(),
+      if (selectedSalePaymentMode === CHARGE_TO_TAB) {
+        const customerName = document.getElementById('saleTabCustomerName').value.trim();
+        if (!customerName) {
+          showToast('Enter a customer name to charge to tab.');
+          return;
+        }
+        appData.balances.push({
+          id: nowMs,
+          name: customerName,
+          date,
+          product: productSummary,
+          qty: totalQty,
+          amount: grandTotal,
+          status: 'Unpaid',
+          updatedAt: nowMs
+        });
+        saveDataAndSmartSync();
+        renderAll();
+        closeModal('saleModal');
+        showToast(`Charged ${formatLe(grandTotal)} to ${customerName}'s tab!`);
+        return;
+      }
+
+      const rawCash = parseFloat(document.getElementById('calcCashReceived').value);
+      const cashReceived = (selectedSalePaymentMode === 'Cash' && !isNaN(rawCash) && rawCash > 0) ? rawCash : null;
+      const changeDue = cashReceived !== null ? Math.max(0, parseFloat((cashReceived - grandTotal).toFixed(2))) : null;
+
+      const newTx = {
+        id: nowMs,
         type: 'sale',
         date,
         time,
         product: productSummary,
         qty: totalQty,
-        amount: grandTotal
-      });
+        amount: grandTotal,
+        paymentMethod: selectedSalePaymentMode,
+        updatedAt: nowMs
+      };
+      appData.transactions.push(newTx);
 
-      saveData();
+      const receiptLines = effective.map((i) => ({
+        name: i.name,
+        qty: i.qty,
+        lineTotal: parseFloat((i.unitPrice * i.qty).toFixed(2))
+      }));
+
+      saveDataAndSmartSync();
       renderAll();
       closeModal('saleModal');
-      showToast(`Sale saved (${formatLe(grandTotal)} at ${formatDisplayTime(time)})!`);
+      showToast(`Sale saved (${formatLe(grandTotal)} via ${selectedSalePaymentMode})!`);
+
+      openReceiptModal({
+        receiptNumber: `MK-${String(nowMs).slice(-6)}`,
+        date,
+        time,
+        paymentMethod: selectedSalePaymentMode,
+        items: receiptLines,
+        totalAmount: grandTotal,
+        cashReceived,
+        changeDue
+      });
+    }
+
+    // --- CUSTOMER RECEIPT MODAL, PRINT & WHATSAPP SHARE ---
+    function parseHistoricalReceiptItems(tx) {
+      const text = String(tx.product || '').trim();
+      if (!text) return [{ name: 'Order', qty: tx.qty || 1, lineTotal: Number(tx.amount) || 0 }];
+      const parts = text.split(',').map((p) => p.trim()).filter(Boolean);
+      if (parts.length <= 1) {
+        const m = /^(\d+)\s*[xX×]\s+(.+)$/.exec(text);
+        if (m) {
+          return [{ name: m[2].trim(), qty: parseInt(m[1], 10) || 1, lineTotal: Number(tx.amount) || 0 }];
+        }
+        return [{ name: text, qty: tx.qty || 1, lineTotal: Number(tx.amount) || 0 }];
+      }
+      return parts.map((part) => {
+        const m = /^(\d+)\s*[xX×]\s+(.+)$/.exec(part);
+        return {
+          name: m ? m[2].trim() : part,
+          qty: m ? (parseInt(m[1], 10) || 1) : 1,
+          lineTotal: null
+        };
+      });
+    }
+
+    function openReceiptForTransaction(txId) {
+      const tx = appData.transactions.find((t) => String(t.id) === String(txId));
+      if (!tx || tx.type !== 'sale') return;
+      openReceiptModal({
+        receiptNumber: `MK-${String(tx.id).slice(-6)}`,
+        date: tx.date,
+        time: tx.time || '',
+        paymentMethod: tx.paymentMethod || 'Cash',
+        items: parseHistoricalReceiptItems(tx),
+        totalAmount: Number(tx.amount) || 0,
+        cashReceived: null,
+        changeDue: null
+      });
+    }
+
+    function buildReceiptHtml(receipt) {
+      const timeStr = receipt.time ? ` ${formatDisplayTime(receipt.time)}` : '';
+      const itemsHtml = receipt.items.map((item) => `
+        <div class="receipt-row">
+          <span>${item.qty}x ${escapeHtml(item.name)}</span>
+          <span>${item.lineTotal !== null && item.lineTotal !== undefined ? formatLe(item.lineTotal) : ''}</span>
+        </div>
+      `).join('');
+
+      const cashHtml = receipt.cashReceived !== null && receipt.cashReceived !== undefined ? `
+        <div class="receipt-row"><span>Cash Received:</span><span>${formatLe(receipt.cashReceived)}</span></div>
+        <div class="receipt-row"><span>Change Due:</span><span>${formatLe(receipt.changeDue || 0)}</span></div>
+      ` : '';
+
+      return `
+        <div class="receipt-center">
+          <div style="font-size:16px;font-weight:700;letter-spacing:0.06em;">MOM'S KITCHEN</div>
+          <div style="font-size:11.5px;color:#475569;">${escapeHtml(shopTagline || DEFAULT_SHOP_TAGLINE)}</div>
+          ${shopPhone ? `<div style="font-size:11.5px;color:#475569;">Tel: ${escapeHtml(shopPhone)}</div>` : ''}
+        </div>
+        <div class="receipt-divider"></div>
+        <div class="receipt-row"><span>Receipt #:</span><strong>${escapeHtml(receipt.receiptNumber)}</strong></div>
+        <div class="receipt-row"><span>Date/Time:</span><span>${escapeHtml(receipt.date)}${escapeHtml(timeStr)}</span></div>
+        <div class="receipt-row"><span>Payment:</span><strong>${escapeHtml(receipt.paymentMethod)}</strong></div>
+        <div class="receipt-divider"></div>
+        <div style="display:flex;flex-direction:column;gap:4px;">${itemsHtml}</div>
+        <div class="receipt-divider"></div>
+        <div class="receipt-total-row"><span>TOTAL</span><span>${formatLe(receipt.totalAmount)}</span></div>
+        ${cashHtml}
+        <div class="receipt-divider"></div>
+        <div class="receipt-center" style="font-size:11.5px;color:#475569;">Thank you for dining with Mom's Kitchen!</div>
+      `;
+    }
+
+    function buildReceiptPlainText(receipt) {
+      const timeStr = receipt.time ? ` at ${formatDisplayTime(receipt.time)}` : '';
+      const lines = [
+        "MOM'S KITCHEN",
+        shopTagline || DEFAULT_SHOP_TAGLINE
+      ];
+      if (shopPhone) lines.push(`Tel: ${shopPhone}`);
+      lines.push('------------------------');
+      lines.push(`Receipt: ${receipt.receiptNumber}`);
+      lines.push(`Date: ${receipt.date}${timeStr}`);
+      lines.push(`Payment: ${receipt.paymentMethod}`);
+      lines.push('------------------------');
+      receipt.items.forEach((item) => {
+        const amt = item.lineTotal !== null && item.lineTotal !== undefined ? ` - ${formatLe(item.lineTotal)}` : '';
+        lines.push(`${item.qty}x ${item.name}${amt}`);
+      });
+      lines.push('------------------------');
+      lines.push(`TOTAL: ${formatLe(receipt.totalAmount)}`);
+      if (receipt.cashReceived !== null && receipt.cashReceived !== undefined) {
+        lines.push(`Cash Paid: ${formatLe(receipt.cashReceived)}`);
+        lines.push(`Change Due: ${formatLe(receipt.changeDue || 0)}`);
+      }
+      lines.push('------------------------');
+      lines.push("Thank you for dining with Mom's Kitchen!");
+      return lines.join('\n');
+    }
+
+    function openReceiptModal(receipt) {
+      currentReceiptData = receipt;
+      document.getElementById('receiptPreviewContent').innerHTML = buildReceiptHtml(receipt);
+      document.getElementById('shopTaglineInput').value = shopTagline;
+      document.getElementById('shopPhoneInput').value = shopPhone;
+      document.getElementById('shopEditBox').classList.remove('show');
+      openModal('receiptModal');
+    }
+
+    function toggleShopEditBox() {
+      document.getElementById('shopEditBox').classList.toggle('show');
+    }
+
+    function saveShopInfo() {
+      shopTagline = document.getElementById('shopTaglineInput').value.trim() || DEFAULT_SHOP_TAGLINE;
+      shopPhone = document.getElementById('shopPhoneInput').value.trim();
+      localStorage.setItem('moms_kitchen_shop_tagline', shopTagline);
+      localStorage.setItem('moms_kitchen_shop_phone', shopPhone);
+      if (currentReceiptData) {
+        document.getElementById('receiptPreviewContent').innerHTML = buildReceiptHtml(currentReceiptData);
+      }
+      document.getElementById('shopEditBox').classList.remove('show');
+      showToast('Receipt header updated!');
+    }
+
+    function printCurrentReceipt() {
+      if (!currentReceiptData) return;
+      document.getElementById('printReceiptArea').innerHTML = buildReceiptHtml(currentReceiptData);
+      window.print();
+    }
+
+    function copyCurrentReceiptText() {
+      if (!currentReceiptData) return;
+      const text = buildReceiptPlainText(currentReceiptData);
+      navigator.clipboard.writeText(text)
+        .then(() => showToast('Receipt copied to clipboard!'))
+        .catch(() => showToast('Unable to copy receipt text.'));
+    }
+
+    function shareCurrentReceiptWhatsApp() {
+      if (!currentReceiptData) return;
+      const text = buildReceiptPlainText(currentReceiptData);
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    // --- EDIT TRANSACTION & BALANCE MODALS ---
+    function openEditTxModal(txId) {
+      const tx = appData.transactions.find((t) => String(t.id) === String(txId));
+      if (!tx) return;
+      const isSale = tx.type === 'sale';
+      document.getElementById('editTxId').value = tx.id;
+      document.getElementById('editTxType').value = tx.type;
+      document.getElementById('editTxTitle').textContent = isSale ? 'Edit Sale Entry' : 'Edit Expense Entry';
+      document.getElementById('editTxDate').value = tx.date || getTodayString();
+      document.getElementById('editTxTime').value = tx.time || '';
+      document.getElementById('editTxTimeWrap').style.display = isSale ? 'block' : 'none';
+      document.getElementById('editTxCategoryWrap').style.display = isSale ? 'none' : 'block';
+      document.getElementById('editTxPaymentWrap').style.display = isSale ? 'block' : 'none';
+      if (!isSale) {
+        document.getElementById('editTxCategory').value = tx.category || 'Ingredients';
+      } else {
+        selectedEditTxPaymentMethod = tx.paymentMethod || 'Cash';
+        renderEditTxPaymentPills();
+      }
+      document.getElementById('editTxProduct').value = tx.product || '';
+      document.getElementById('editTxQty').value = tx.qty || 1;
+      document.getElementById('editTxAmount').value = Number(tx.amount || 0).toFixed(2);
+      openModal('editTxModal');
+    }
+
+    function renderEditTxPaymentPills() {
+      document.getElementById('editTxPaymentPills').innerHTML = PAYMENT_METHODS.map((m) => `
+        <button type="button" class="pay-pill ${selectedEditTxPaymentMethod === m ? 'active' : ''}" onclick="selectEditTxPaymentMethod('${m}')">${m}</button>
+      `).join('');
+    }
+
+    function selectEditTxPaymentMethod(m) {
+      selectedEditTxPaymentMethod = m;
+      renderEditTxPaymentPills();
+    }
+
+    function handleUpdateTransaction(e) {
+      e.preventDefault();
+      const id = document.getElementById('editTxId').value;
+      const tx = appData.transactions.find((t) => String(t.id) === String(id));
+      if (!tx) return;
+      const isSale = tx.type === 'sale';
+      tx.date = document.getElementById('editTxDate').value || getTodayString();
+      tx.product = document.getElementById('editTxProduct').value.trim();
+      tx.qty = parseInt(document.getElementById('editTxQty').value, 10) || 1;
+      tx.amount = parseFloat(document.getElementById('editTxAmount').value) || 0;
+      if (isSale) {
+        tx.time = document.getElementById('editTxTime').value || '';
+        tx.paymentMethod = selectedEditTxPaymentMethod || 'Cash';
+      } else {
+        tx.category = document.getElementById('editTxCategory').value;
+      }
+      tx.updatedAt = Date.now();
+      saveDataAndSmartSync();
+      renderAll();
+      closeModal('editTxModal');
+      showToast('Transaction updated!');
+    }
+
+    function openEditBalanceModal(balId) {
+      const bal = appData.balances.find((b) => String(b.id) === String(balId));
+      if (!bal) return;
+      document.getElementById('editBalId').value = bal.id;
+      document.getElementById('editBalName').value = bal.name || '';
+      document.getElementById('editBalDate').value = bal.date || getTodayString();
+      document.getElementById('editBalStatus').value = bal.status || 'Unpaid';
+      document.getElementById('editBalProduct').value = bal.product || '';
+      document.getElementById('editBalQty').value = bal.qty || 1;
+      document.getElementById('editBalAmount').value = Number(bal.amount || 0).toFixed(2);
+      openModal('editBalanceModal');
+    }
+
+    function handleUpdateBalance(e) {
+      e.preventDefault();
+      const id = document.getElementById('editBalId').value;
+      const bal = appData.balances.find((b) => String(b.id) === String(id));
+      if (!bal) return;
+      bal.name = document.getElementById('editBalName').value.trim();
+      bal.date = document.getElementById('editBalDate').value || getTodayString();
+      bal.status = document.getElementById('editBalStatus').value;
+      bal.product = document.getElementById('editBalProduct').value.trim();
+      bal.qty = parseInt(document.getElementById('editBalQty').value, 10) || 1;
+      bal.amount = parseFloat(document.getElementById('editBalAmount').value) || 0;
+      bal.updatedAt = Date.now();
+      saveDataAndSmartSync();
+      renderAll();
+      closeModal('editBalanceModal');
+      showToast('Customer balance updated!');
+    }
+
+    // --- DELETE CONFIRMATION ---
+    function requestDeleteTransaction(id) {
+      const tx = appData.transactions.find((t) => String(t.id) === String(id));
+      if (!tx) return;
+      pendingDeleteAction = { kind: 'transaction', id: tx.id };
+      document.getElementById('confirmDeleteTitle').textContent = 'Delete Transaction?';
+      document.getElementById('confirmDeleteMessage').textContent = `Remove "${tx.product}" (${formatLe(tx.amount)} on ${tx.date})? This deletion will also sync safely across your devices.`;
+      openModal('confirmDeleteModal');
+    }
+
+    function requestDeleteBalance(id) {
+      const bal = appData.balances.find((b) => String(b.id) === String(id));
+      if (!bal) return;
+      pendingDeleteAction = { kind: 'balance', id: bal.id };
+      document.getElementById('confirmDeleteTitle').textContent = 'Delete Customer Balance?';
+      document.getElementById('confirmDeleteMessage').textContent = `Remove ${bal.name}'s balance record (${bal.product} — ${formatLe(bal.amount)})?`;
+      openModal('confirmDeleteModal');
+    }
+
+    function executeConfirmedDelete() {
+      if (!pendingDeleteAction) return;
+      const { kind, id } = pendingDeleteAction;
+      pendingDeleteAction = null;
+      closeModal('confirmDeleteModal');
+
+      syncTombstones.push({ entityType: kind, id: String(id), deletedAt: Date.now() });
+      if (kind === 'transaction') {
+        appData.transactions = appData.transactions.filter((t) => String(t.id) !== String(id));
+        saveDataAndSmartSync();
+        renderAll();
+        showToast('Transaction deleted.');
+      } else {
+        appData.balances = appData.balances.filter((b) => String(b.id) !== String(id));
+        saveDataAndSmartSync();
+        renderAll();
+        showToast('Customer balance deleted.');
+      }
     }
 
     // --- MENU MANAGER ---
@@ -1758,16 +2862,18 @@
     // --- EXPENSES & BALANCES ---
     function handleSaveExpense(e) {
       e.preventDefault();
+      const nowMs = Date.now();
       appData.transactions.push({
-        id: Date.now(),
+        id: nowMs,
         type: 'expense',
         category: document.getElementById('expenseCategory').value,
         date: document.getElementById('expenseDate').value || getTodayString(),
         product: document.getElementById('expenseProduct').value.trim(),
         qty: parseInt(document.getElementById('expenseQty').value, 10) || 1,
-        amount: parseFloat(document.getElementById('expenseAmount').value) || 0
+        amount: parseFloat(document.getElementById('expenseAmount').value) || 0,
+        updatedAt: nowMs
       });
-      saveData();
+      saveDataAndSmartSync();
       renderAll();
       closeModal('expenseModal');
       document.getElementById('expenseForm').reset();
@@ -1776,102 +2882,134 @@
 
     function handleSaveBalance(e) {
       e.preventDefault();
+      const nowMs = Date.now();
       appData.balances.push({
-        id: Date.now(),
+        id: nowMs,
         name: document.getElementById('balanceName').value.trim(),
         date: document.getElementById('balanceDate').value || getTodayString(),
         product: document.getElementById('balanceProduct').value.trim(),
         qty: parseInt(document.getElementById('balanceQty').value, 10) || 1,
         amount: parseFloat(document.getElementById('balanceAmount').value) || 0,
-        status: 'Unpaid'
+        status: 'Unpaid',
+        updatedAt: nowMs
       });
-      saveData();
+      saveDataAndSmartSync();
       renderAll();
       closeModal('balanceModal');
       document.getElementById('balanceForm').reset();
       showToast('Customer payment balance recorded!');
     }
 
-    function deleteTransaction(id) {
-      appData.transactions = appData.transactions.filter((t) => t.id !== id);
-      saveData();
-      renderAll();
-      showToast('Transaction deleted.');
-    }
-
-    function deleteBalance(id) {
-      appData.balances = appData.balances.filter((b) => b.id !== id);
-      saveData();
-      renderAll();
-      showToast('Customer balance record deleted.');
-    }
-
     function markBalancePaid(id) {
-      const bal = appData.balances.find((b) => b.id === id);
+      const bal = appData.balances.find((b) => String(b.id) === String(id));
       if (!bal) return;
+      const nowMs = Date.now();
       const paidAmt = bal.amount;
       bal.amount = 0;
       bal.status = 'Paid';
+      bal.updatedAt = nowMs;
       appData.transactions.push({
-        id: Date.now(),
+        id: nowMs,
         type: 'sale',
         date: getTodayString(),
         time: getCurrentTimeString(),
         product: `Tab Payment (${bal.name} - ${bal.product})`,
         qty: bal.qty,
-        amount: paidAmt
+        amount: paidAmt,
+        paymentMethod: 'Cash',
+        updatedAt: nowMs
       });
-      saveData();
+      saveDataAndSmartSync();
       renderAll();
       showToast(`Marked ${bal.name}'s tab as Paid & added to Sales!`);
     }
 
     function openPartialPaymentModal(id) {
-      const bal = appData.balances.find((b) => b.id === id);
+      const bal = appData.balances.find((b) => String(b.id) === String(id));
       if (!bal) return;
-      document.getElementById('partialBalanceId').value = id;
+      selectedPartialPaymentMethod = 'Cash';
+      document.getElementById('partialBalanceId').value = bal.id;
       document.getElementById('partialCustomerLabel').textContent = bal.name;
       document.getElementById('partialItemLabel').textContent = `${bal.product} (${bal.qty}x)`;
       document.getElementById('partialRemainingLabel').textContent = formatLe(bal.amount);
       document.getElementById('partialPayAmount').max = bal.amount;
       document.getElementById('partialPayAmount').value = '';
+      renderPartialPaymentPills();
       openModal('partialPaymentModal');
+    }
+
+    function renderPartialPaymentPills() {
+      document.getElementById('partialPaymentPills').innerHTML = PAYMENT_METHODS.map((m) => `
+        <button type="button" class="pay-pill ${selectedPartialPaymentMethod === m ? 'active' : ''}" onclick="selectPartialPaymentMethod('${m}')">${m}</button>
+      `).join('');
+    }
+
+    function selectPartialPaymentMethod(m) {
+      selectedPartialPaymentMethod = m;
+      renderPartialPaymentPills();
     }
 
     function handlePartialPayment(e) {
       e.preventDefault();
-      const id = parseInt(document.getElementById('partialBalanceId').value, 10);
+      const id = document.getElementById('partialBalanceId').value;
       const payAmt = parseFloat(document.getElementById('partialPayAmount').value) || 0;
-      const bal = appData.balances.find((b) => b.id === id);
+      const bal = appData.balances.find((b) => String(b.id) === String(id));
       if (!bal || payAmt <= 0) return;
 
+      const nowMs = Date.now();
       const actualPaid = Math.min(payAmt, bal.amount);
       bal.amount = parseFloat((bal.amount - actualPaid).toFixed(2));
       if (bal.amount <= 0) {
         bal.amount = 0;
         bal.status = 'Paid';
       }
+      bal.updatedAt = nowMs;
+
       appData.transactions.push({
-        id: Date.now(),
+        id: nowMs,
         type: 'sale',
         date: getTodayString(),
         time: getCurrentTimeString(),
         product: `Partial Tab Payment (${bal.name})`,
         qty: 1,
-        amount: actualPaid
+        amount: actualPaid,
+        paymentMethod: selectedPartialPaymentMethod || 'Cash',
+        updatedAt: nowMs
       });
-      saveData();
+      saveDataAndSmartSync();
       renderAll();
       closeModal('partialPaymentModal');
-      showToast(`Recorded ${formatLe(actualPaid)} payment from ${bal.name}!`);
+      showToast(`Recorded ${formatLe(actualPaid)} (${selectedPartialPaymentMethod}) from ${bal.name}!`);
     }
 
+    // --- FILTERS ---
     function setTxFilter(filter) {
       currentTxFilter = filter;
       document.getElementById('filterAllBtn').classList.toggle('active', filter === 'all');
       document.getElementById('filterSaleBtn').classList.toggle('active', filter === 'sale');
       document.getElementById('filterExpenseBtn').classList.toggle('active', filter === 'expense');
       renderTransactions();
+    }
+
+    function setTxDatePreset(preset) {
+      currentTxDatePreset = preset;
+      const map = { all: 'dateChipAll', today: 'dateChipToday', '7days': 'dateChip7', month: 'dateChipMonth', custom: 'dateChipCustom' };
+      Object.entries(map).forEach(([k, id]) => {
+        document.getElementById(id).classList.toggle('active', k === preset);
+      });
+      const customBar = document.getElementById('txCustomDateRow');
+      customBar.classList.toggle('show', preset === 'custom');
+      if (preset === 'custom') {
+        if (!document.getElementById('txDateFrom').value) document.getElementById('txDateFrom').value = getTodayString();
+        if (!document.getElementById('txDateTo').value) document.getElementById('txDateTo').value = getTodayString();
+      }
+      renderTransactions();
+    }
+
+    function clearTxFilters() {
+      document.getElementById('txSearchInput').value = '';
+      setTxFilter('all');
+      setTxDatePreset('all');
     }
 
     function setBalanceFilter(filter) {
@@ -1882,13 +3020,213 @@
       renderBalances();
     }
 
+    function setSummaryMode(mode) {
+      currentSummaryMode = mode;
+      document.getElementById('reportModeDailyBtn').classList.toggle('active', mode === 'daily');
+      document.getElementById('reportModeMonthlyBtn').classList.toggle('active', mode === 'monthly');
+      document.getElementById('dailyReportView').style.display = mode === 'daily' ? 'block' : 'none';
+      document.getElementById('monthlyReportView').style.display = mode === 'monthly' ? 'block' : 'none';
+      renderReports();
+    }
+
+    function shiftDailyReportDate(deltaDays) {
+      const picker = document.getElementById('dailyReportDatePicker');
+      const base = picker.value ? new Date(`${picker.value}T12:00:00`) : new Date();
+      base.setDate(base.getDate() + deltaDays);
+      picker.value = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
+      renderDailySummary();
+    }
+
+    function jumpDailyReportToday() {
+      document.getElementById('dailyReportDatePicker').value = getTodayString();
+      renderDailySummary();
+    }
+
+    // --- ANALYTICS HELPERS ---
+    function computePaymentBreakdown(salesList) {
+      const totals = {};
+      const counts = {};
+      PAYMENT_METHODS.forEach((m) => { totals[m] = 0; counts[m] = 0; });
+      let totalSales = 0;
+      salesList.forEach((t) => {
+        const m = t.paymentMethod || 'Cash';
+        const amt = Number(t.amount) || 0;
+        totals[m] = (totals[m] || 0) + amt;
+        counts[m] = (counts[m] || 0) + 1;
+        totalSales += amt;
+      });
+      return Object.keys(totals)
+        .filter((m) => counts[m] > 0 || PAYMENT_METHODS.includes(m))
+        .map((method) => ({
+          method,
+          amount: totals[method] || 0,
+          count: counts[method] || 0,
+          pct: totalSales > 0 ? Math.round(((totals[method] || 0) / totalSales) * 100) : 0
+        }))
+        .sort((a, b) => b.amount - a.amount);
+    }
+
+    function computeTopDishes(salesList) {
+      const menuPriceMap = {};
+      appData.menuItems.forEach((m) => { menuPriceMap[m.name.toLowerCase()] = Number(m.price) || 0; });
+
+      const dishMap = {};
+      salesList.forEach((t) => {
+        const product = String(t.product || '').trim();
+        if (!product || product.startsWith('Tab Payment') || product.startsWith('Partial Tab Payment')) return;
+        const parts = product.split(',').map((p) => p.trim()).filter(Boolean);
+        const txAmount = Number(t.amount) || 0;
+        if (parts.length === 1) {
+          const m = /^(\d+)\s*[xX×]\s+(.+)$/.exec(parts[0]);
+          const qty = m ? (parseInt(m[1], 10) || 1) : (parseInt(t.qty, 10) || 1);
+          const name = m ? m[2].trim() : parts[0];
+          const key = name.toLowerCase();
+          if (!dishMap[key]) dishMap[key] = { name, qty: 0, revenue: 0 };
+          dishMap[key].qty += qty;
+          dishMap[key].revenue += txAmount;
+        } else {
+          const parsed = parts.map((part) => {
+            const m = /^(\d+)\s*[xX×]\s+(.+)$/.exec(part);
+            const qty = m ? (parseInt(m[1], 10) || 1) : 1;
+            const name = m ? m[2].trim() : part;
+            const estUnit = menuPriceMap[name.toLowerCase()] || 0;
+            return { name, qty, estLine: estUnit * qty };
+          });
+          const totalEst = parsed.reduce((s, p) => s + p.estLine, 0);
+          const totalUnits = parsed.reduce((s, p) => s + p.qty, 0) || 1;
+          parsed.forEach((p) => {
+            const share = totalEst > 0 ? (txAmount * (p.estLine / totalEst)) : (txAmount * (p.qty / totalUnits));
+            const key = p.name.toLowerCase();
+            if (!dishMap[key]) dishMap[key] = { name: p.name, qty: 0, revenue: 0 };
+            dishMap[key].qty += p.qty;
+            dishMap[key].revenue += share;
+          });
+        }
+      });
+      return Object.values(dishMap).sort((a, b) => b.qty - a.qty || b.revenue - a.revenue).slice(0, 6);
+    }
+
+    function computePeakHours(salesList) {
+      const buckets = {};
+      salesList.forEach((t) => {
+        if (!t.time) return;
+        const m = /^(\d{1,2}):/.exec(String(t.time).trim());
+        if (!m) return;
+        const hour = parseInt(m[1], 10);
+        if (isNaN(hour) || hour < 0 || hour > 23) return;
+        if (!buckets[hour]) buckets[hour] = { hour, count: 0, revenue: 0 };
+        buckets[hour].count += 1;
+        buckets[hour].revenue += Number(t.amount) || 0;
+      });
+      return Object.values(buckets).sort((a, b) => a.hour - b.hour).map((b) => {
+        const start12 = b.hour % 12 || 12;
+        const suffix = b.hour >= 12 ? 'PM' : 'AM';
+        const nextHour = (b.hour + 1) % 24;
+        const end12 = nextHour % 12 || 12;
+        const endSuffix = nextHour >= 12 ? 'PM' : 'AM';
+        return { ...b, label: `${start12} ${suffix} – ${end12} ${endSuffix}` };
+      });
+    }
+
+    function renderPaymentBreakdownHtml(rows) {
+      const hasAny = rows.some((r) => r.count > 0);
+      if (!hasAny) {
+        return `<div style="font-size:12.5px;color:var(--slate-400);text-align:center;padding:12px;">No sales recorded for this period.</div>`;
+      }
+      return rows.map((r) => `
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;">
+            <span style="display:flex;align-items:center;gap:6px;">
+              <span class="pay-badge ${getPaymentBadgeClass(r.method)}" style="margin-left:0;">${escapeHtml(r.method)}</span>
+              <span style="color:var(--slate-500);font-size:11.5px;">${r.count} ${r.count === 1 ? 'sale' : 'sales'}</span>
+            </span>
+            <strong style="color:var(--slate-800);">${formatLe(r.amount)} (${r.pct}%)</strong>
+          </div>
+          <div class="progress-track"><div class="progress-fill-emerald" style="width:${r.pct}%;"></div></div>
+        </div>
+      `).join('');
+    }
+
+    function renderTopDishesHtml(dishes) {
+      if (dishes.length === 0) {
+        return `<div style="font-size:12.5px;color:var(--slate-400);text-align:center;padding:12px;">No dish orders recorded for this period.</div>`;
+      }
+      const maxQty = Math.max(...dishes.map((d) => d.qty), 1);
+      return dishes.map((d, i) => `
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;">
+            <span style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <span class="rank-badge">#${i + 1}</span>
+              <strong style="color:var(--slate-800);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(d.name)}</strong>
+            </span>
+            <span style="white-space:nowrap;font-weight:600;color:var(--emerald-700);">${d.qty} sold • ${formatLe(d.revenue)}</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill-amber" style="width:${Math.round((d.qty / maxQty) * 100)}%;"></div></div>
+        </div>
+      `).join('');
+    }
+
+    function buildDailyClosingPlainText() {
+      const dateStr = document.getElementById('dailyReportDatePicker').value || getTodayString();
+      const dayTx = appData.transactions.filter((t) => t.date === dateStr);
+      const sales = dayTx.filter((t) => t.type === 'sale');
+      const expenses = dayTx.filter((t) => t.type === 'expense');
+      const totalSales = sales.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const totalExp = expenses.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const net = totalSales - totalExp;
+      const payments = computePaymentBreakdown(sales).filter((p) => p.count > 0);
+      const topDishes = computeTopDishes(sales).slice(0, 5);
+      const peakHours = computePeakHours(sales);
+      const busiest = peakHours.length > 0 ? [...peakHours].sort((a, b) => b.revenue - a.revenue)[0] : null;
+
+      const lines = [
+        `MOM'S KITCHEN — DAILY CLOSING REPORT`,
+        `Date: ${dateStr}`,
+        `========================`,
+        `Total Sales: ${formatLe(totalSales)} (${sales.length} orders)`,
+        `Total Expenses: ${formatLe(totalExp)} (${expenses.length} entries)`,
+        `Net Profit: ${formatLe(net)}`,
+        `------------------------`,
+        `PAYMENT BREAKDOWN:`
+      ];
+      if (payments.length === 0) lines.push('  No sales recorded');
+      else payments.forEach((p) => lines.push(`  • ${p.method}: ${formatLe(p.amount)} (${p.count})`));
+
+      if (topDishes.length > 0) {
+        lines.push('------------------------');
+        lines.push('TOP DISHES:');
+        topDishes.forEach((d, idx) => lines.push(`  ${idx + 1}. ${d.name} — ${d.qty} sold (${formatLe(d.revenue)})`));
+      }
+      if (busiest) {
+        lines.push('------------------------');
+        lines.push(`PEAK HOUR: ${busiest.label} (${busiest.count} orders • ${formatLe(busiest.revenue)})`);
+      }
+      return lines.join('\n');
+    }
+
+    function copyDailyReportText() {
+      navigator.clipboard.writeText(buildDailyClosingPlainText())
+        .then(() => showToast('Daily Closing Report copied!'))
+        .catch(() => showToast('Could not copy report.'));
+    }
+
+    function shareDailyReportWhatsApp() {
+      window.open(`https://wa.me/?text=${encodeURIComponent(buildDailyClosingPlainText())}`, '_blank', 'noopener,noreferrer');
+    }
+
     // --- RENDERING ---
     function renderAll() {
       renderQuickMenu();
       renderDashboard();
       renderTransactions();
       renderBalances();
-      renderMonthlySummary();
+      renderReports();
+      updatePendingIndicators();
+    }
+
+    function renderReports() {
+      if (currentSummaryMode === 'daily') renderDailySummary();
+      else renderMonthlySummary();
     }
 
     function renderDashboard() {
@@ -1921,25 +3259,25 @@
             </div>
             <div style="text-align:right;">
               <div class="amt-amber">${formatLe(b.amount)}</div>
-              <button class="link-btn" style="color:var(--emerald-600);font-size:11px;" onclick="markBalancePaid(${b.id})">Mark Paid</button>
+              <button class="link-btn" style="color:var(--emerald-600);font-size:11px;" onclick="markBalancePaid('${b.id}')">Mark Paid</button>
             </div>
           </div>
         `).join('');
 
-      const recent = [...appData.transactions].reverse().slice(0, 4);
+      const recent = [...appData.transactions].reverse().slice(0, 5);
       document.getElementById('dashRecentList').innerHTML = recent.length === 0
         ? `<div style="font-size:12.5px;color:var(--slate-400);text-align:center;padding:14px;">No transactions recorded yet.</div>`
         : recent.map((t) => {
           const isSale = t.type === 'sale';
           const timeLabel = formatDisplayTime(t.time);
           return `
-            <div class="row-item">
+            <div class="row-item ${isSale ? 'clickable' : ''}" ${isSale ? `onclick="openReceiptForTransaction('${t.id}')"` : ''}>
               <div class="row-left">
                 <div class="icon-box ${isSale ? 'icon-emerald' : 'icon-rose'}" style="width:36px;height:36px;border-radius:10px;font-weight:700;">
                   ${isSale ? '↗' : '↘'}
                 </div>
                 <div style="min-width:0;">
-                  <div class="row-title">${escapeHtml(t.product)}</div>
+                  <div class="row-title">${escapeHtml(t.product)}${renderPaymentBadge(t)}</div>
                   <div class="row-meta">${escapeHtml(t.date)}${timeLabel ? ` • ${escapeHtml(timeLabel)}` : ''} • Qty: ${t.qty}</div>
                 </div>
               </div>
@@ -1949,19 +3287,65 @@
         }).join('');
     }
 
+    function matchesDatePreset(dateStr) {
+      if (!dateStr || currentTxDatePreset === 'all') return true;
+      const todayStr = getTodayString();
+      if (currentTxDatePreset === 'today') return dateStr === todayStr;
+      if (currentTxDatePreset === 'month') return dateStr.startsWith(todayStr.substring(0, 7));
+      if (currentTxDatePreset === '7days') {
+        const d = new Date(`${todayStr}T12:00:00`);
+        d.setDate(d.getDate() - 6);
+        const startStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        return dateStr >= startStr && dateStr <= todayStr;
+      }
+      if (currentTxDatePreset === 'custom') {
+        const from = document.getElementById('txDateFrom').value;
+        const to = document.getElementById('txDateTo').value;
+        if (from && dateStr < from) return false;
+        if (to && dateStr > to) return false;
+        return true;
+      }
+      return true;
+    }
+
     function renderTransactions() {
-      let filtered = appData.transactions;
-      if (currentTxFilter !== 'all') filtered = filtered.filter((t) => t.type === currentTxFilter);
+      const query = (document.getElementById('txSearchInput').value || '').trim().toLowerCase();
+      const filtered = appData.transactions.filter((t) => {
+        if (currentTxFilter !== 'all' && t.type !== currentTxFilter) return false;
+        if (!matchesDatePreset(t.date)) return false;
+        if (query) {
+          const hay = `${t.product || ''} ${t.category || ''} ${t.paymentMethod || (t.type === 'sale' ? 'Cash' : '')} ${t.date || ''} ${t.time || ''}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      const fSales = filtered.filter((t) => t.type === 'sale').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const fExp = filtered.filter((t) => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const hasActiveFilter = query.length > 0 || currentTxFilter !== 'all' || currentTxDatePreset !== 'all';
+
+      document.getElementById('txFilteredSummaryBar').innerHTML = `
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+          <strong style="color:var(--slate-800);">${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'}</strong>
+          <span style="color:var(--emerald-700);font-weight:600;">Sales: ${formatLe(fSales)}</span>
+          <span style="color:var(--rose-700);font-weight:600;">Expenses: ${formatLe(fExp)}</span>
+          <span style="color:var(--slate-900);font-weight:700;">Net: ${formatLe(fSales - fExp)}</span>
+        </div>
+        ${hasActiveFilter ? `<button class="link-btn" onclick="clearTxFilters()">Clear Filters</button>` : ''}
+      `;
+
       const container = document.getElementById('transactionsListContainer');
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="empty-box">No transactions found.</div>`;
+        container.innerHTML = `<div class="empty-box">No transactions match the current search or date filter.</div>`;
         return;
       }
+
       container.innerHTML = [...filtered].reverse().map((t) => {
         const isSale = t.type === 'sale';
         const timeLabel = formatDisplayTime(t.time);
         const catBadge = !isSale && t.category ? `<span class="cat-chip">${escapeHtml(t.category)}</span>` : '';
         const timeBadge = timeLabel ? `<span class="time-chip">${escapeHtml(timeLabel)}</span>` : '';
+        const payBadge = renderPaymentBadge(t);
         return `
           <div class="row-card">
             <div class="row-left">
@@ -1969,13 +3353,15 @@
                 ${isSale ? '↗' : '↘'}
               </div>
               <div style="min-width:0;">
-                <div class="row-title">${escapeHtml(t.product)}${catBadge}${timeBadge}</div>
+                <div class="row-title">${escapeHtml(t.product)}${catBadge}${payBadge}${timeBadge}</div>
                 <div class="row-meta">${escapeHtml(t.date)} • Qty: ${t.qty}</div>
               </div>
             </div>
-            <div style="display:flex;align-items:center;gap:12px;">
-              <span class="${isSale ? 'amt-sale' : 'amt-expense'}">${isSale ? '+' : '-'}${formatLe(t.amount)}</span>
-              <button class="btn btn-soft btn-sm" style="color:var(--rose-600);" onclick="deleteTransaction(${t.id})">Delete</button>
+            <div class="row-actions">
+              <span class="${isSale ? 'amt-sale' : 'amt-expense'}" style="margin-right:4px;">${isSale ? '+' : '-'}${formatLe(t.amount)}</span>
+              ${isSale ? `<button class="btn btn-emerald-soft btn-sm" onclick="openReceiptForTransaction('${t.id}')">Receipt</button>` : ''}
+              <button class="btn btn-soft btn-sm" onclick="openEditTxModal('${t.id}')">Edit</button>
+              <button class="btn btn-soft btn-sm" style="color:var(--rose-600);" onclick="requestDeleteTransaction('${t.id}')">Delete</button>
             </div>
           </div>
         `;
@@ -1990,7 +3376,7 @@
       const query = (document.getElementById('balanceSearchInput').value || '').trim().toLowerCase();
       const filtered = appData.balances.filter((b) => {
         const matchesStatus = currentBalanceFilter === 'all' || b.status === currentBalanceFilter;
-        const matchesQuery = !query || b.name.toLowerCase().includes(query) || b.product.toLowerCase().includes(query);
+        const matchesQuery = !query || (b.name || '').toLowerCase().includes(query) || (b.product || '').toLowerCase().includes(query);
         return matchesStatus && matchesQuery;
       });
 
@@ -2015,13 +3401,61 @@
               <div><span style="color:var(--slate-500);">Balance:</span> <strong>${formatLe(b.amount)}</strong></div>
             </div>
             <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
-              ${isUnpaid ? `<button class="btn btn-primary btn-sm" onclick="openPartialPaymentModal(${b.id})">Part Pay</button>` : ''}
-              ${isUnpaid ? `<button class="btn btn-emerald btn-sm" onclick="markBalancePaid(${b.id})">Full Paid</button>` : ''}
-              <button class="btn btn-soft btn-sm" style="color:var(--rose-600);" onclick="deleteBalance(${b.id})">Delete</button>
+              ${isUnpaid ? `<button class="btn btn-primary btn-sm" onclick="openPartialPaymentModal('${b.id}')">Part Pay</button>` : ''}
+              ${isUnpaid ? `<button class="btn btn-emerald btn-sm" onclick="markBalancePaid('${b.id}')">Full Paid</button>` : ''}
+              <button class="btn btn-soft btn-sm" onclick="openEditBalanceModal('${b.id}')">Edit</button>
+              <button class="btn btn-soft btn-sm" style="color:var(--rose-600);" onclick="requestDeleteBalance('${b.id}')">Delete</button>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    function renderDailySummary() {
+      const dateStr = document.getElementById('dailyReportDatePicker').value || getTodayString();
+      const dayTx = appData.transactions.filter((t) => t.date === dateStr);
+      const sales = dayTx.filter((t) => t.type === 'sale');
+      const expenses = dayTx.filter((t) => t.type === 'expense');
+
+      const totalSales = sales.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const totalExpense = expenses.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const net = totalSales - totalExpense;
+      const margin = totalSales > 0 ? ((net / totalSales) * 100).toFixed(1) : '0';
+
+      document.getElementById('dailyTotalSales').textContent = formatLe(totalSales);
+      document.getElementById('dailyTotalExpense').textContent = formatLe(totalExpense);
+      document.getElementById('dailyNetProfit').textContent = formatLe(net);
+      document.getElementById('dailyProfitMargin').textContent = `${margin}%`;
+      document.getElementById('dailySalesCount').textContent = sales.length;
+      document.getElementById('dailyExpenseCount').textContent = expenses.length;
+
+      document.getElementById('dailyPaymentBreakdown').innerHTML = renderPaymentBreakdownHtml(computePaymentBreakdown(sales));
+      document.getElementById('dailyTopDishes').innerHTML = renderTopDishesHtml(computeTopDishes(sales));
+
+      const hours = computePeakHours(sales);
+      const peakBadge = document.getElementById('dailyPeakBadge');
+      const hoursEl = document.getElementById('dailyPeakHours');
+      if (hours.length === 0) {
+        peakBadge.textContent = '';
+        hoursEl.innerHTML = `<div style="font-size:12.5px;color:var(--slate-400);text-align:center;padding:12px;">No timed sales recorded for ${escapeHtml(dateStr)}.</div>`;
+      } else {
+        const busiest = [...hours].sort((a, b) => b.revenue - a.revenue)[0];
+        const maxRev = Math.max(busiest.revenue, 1);
+        peakBadge.textContent = `Busiest: ${busiest.label} (${formatLe(busiest.revenue)})`;
+        hoursEl.innerHTML = hours.map((h) => {
+          const isPeak = h.hour === busiest.hour;
+          const pct = Math.round((h.revenue / maxRev) * 100);
+          return `
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;">
+                <strong style="color:${isPeak ? 'var(--amber-700)' : 'var(--slate-700)'};">${escapeHtml(h.label)} ${isPeak ? '★ Peak' : ''}</strong>
+                <span style="font-weight:600;color:var(--slate-700);">${h.count} ${h.count === 1 ? 'order' : 'orders'} • ${formatLe(h.revenue)}</span>
+              </div>
+              <div class="progress-track"><div class="${isPeak ? 'progress-fill-amber' : 'progress-fill-indigo'}" style="width:${pct}%;"></div></div>
+            </div>
+          `;
+        }).join('');
+      }
     }
 
     function renderMonthlySummary() {
@@ -2031,20 +3465,16 @@
       const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
       document.getElementById('summaryMonthLabel').textContent = `${monthNames[parseInt(month, 10) - 1]} ${year}`;
 
-      let totalEarnings = 0, totalExpense = 0, salesCount = 0, expenseCount = 0;
+      const monthTx = appData.transactions.filter((t) => t.date && t.date.startsWith(pickerVal));
+      const sales = monthTx.filter((t) => t.type === 'sale');
+      const expenses = monthTx.filter((t) => t.type === 'expense');
+
+      const totalEarnings = sales.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const totalExpense = expenses.reduce((s, t) => s + (Number(t.amount) || 0), 0);
       const categoryTotals = {};
-      appData.transactions.forEach((t) => {
-        if (t.date && t.date.startsWith(pickerVal)) {
-          if (t.type === 'sale') {
-            totalEarnings += Number(t.amount) || 0;
-            salesCount++;
-          } else if (t.type === 'expense') {
-            totalExpense += Number(t.amount) || 0;
-            expenseCount++;
-            const cat = t.category || 'Uncategorized';
-            categoryTotals[cat] = (categoryTotals[cat] || 0) + (Number(t.amount) || 0);
-          }
-        }
+      expenses.forEach((t) => {
+        const cat = t.category || 'Uncategorized';
+        categoryTotals[cat] = (categoryTotals[cat] || 0) + (Number(t.amount) || 0);
       });
 
       const netProfit = totalEarnings - totalExpense;
@@ -2053,8 +3483,8 @@
       document.getElementById('monthlyTotalExpense').textContent = formatLe(totalExpense);
       document.getElementById('monthlyNetProfit').textContent = formatLe(netProfit);
       document.getElementById('monthlyProfitMargin').textContent = `${margin}%`;
-      document.getElementById('monthlySalesCount').textContent = salesCount;
-      document.getElementById('monthlyExpenseCount').textContent = expenseCount;
+      document.getElementById('monthlySalesCount').textContent = sales.length;
+      document.getElementById('monthlyExpenseCount').textContent = expenses.length;
 
       const entries = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
       const catEl = document.getElementById('monthlyCategoryBreakdown');
@@ -2072,46 +3502,165 @@
             </div>
           `;
         }).join('');
+
+      document.getElementById('monthlyPaymentBreakdown').innerHTML = renderPaymentBreakdownHtml(computePaymentBreakdown(sales));
+      document.getElementById('monthlyTopDishes').innerHTML = renderTopDishesHtml(computeTopDishes(sales));
     }
 
-    // --- GOOGLE SHEETS SYNC & CSV ---
+    // --- SMART PULL-MERGE-PUSH GOOGLE SHEETS SYNC & CSV ---
     function saveScriptUrl() {
       const url = document.getElementById('scriptUrlInput').value.trim();
       localStorage.setItem('moms_kitchen_sheet_url', url);
       showToast('Google Sheet Web App URL saved!');
     }
 
-    function syncToCloud() {
-      const url = document.getElementById('scriptUrlInput').value.trim();
-      if (!url) return showToast('Enter a Google Apps Script Web App URL first.');
-      localStorage.setItem('moms_kitchen_sheet_url', url);
-      updateSyncBadge('syncing', 'Syncing...');
-      fetch(url, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'sync', transactions: appData.transactions, balances: appData.balances })
-      }).then(() => {
-        updateSyncBadge('synced', 'Synced');
-        showToast('Pushed data to Google Sheet!');
-        closeModal('spreadsheetModal');
-      }).catch(() => {
-        updateSyncBadge('error', 'Sync Error');
-        showToast('Could not push to Google Sheet.');
-      });
+    function normalizeRemoteTransaction(t) {
+      const type = t.type === 'expense' ? 'expense' : 'sale';
+      return {
+        id: t.id,
+        type,
+        date: normalizeSheetDate(t.date),
+        time: normalizeSheetTime(t.time),
+        product: String(t.product || '').trim(),
+        qty: parseInt(t.qty, 10) || 1,
+        amount: parseFloat(t.amount) || 0,
+        category: type === 'expense' ? (t.category || 'Uncategorized') : undefined,
+        paymentMethod: type === 'sale' ? (t.paymentMethod || 'Cash') : undefined,
+        updatedAt: parseInt(t.updatedAt, 10) || 0
+      };
     }
 
-    function autoSyncToCloud() {
-      const url = localStorage.getItem('moms_kitchen_sheet_url');
-      if (!url) return;
-      updateSyncBadge('syncing', 'Saving...');
-      fetch(url, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'sync', transactions: appData.transactions, balances: appData.balances })
-      }).then(() => updateSyncBadge('synced', 'Synced'))
-        .catch(() => updateSyncBadge('error', 'Sync Error'));
+    function normalizeRemoteBalance(b) {
+      return {
+        id: b.id,
+        name: String(b.name || '').trim(),
+        date: normalizeSheetDate(b.date),
+        product: String(b.product || '').trim(),
+        qty: parseInt(b.qty, 10) || 1,
+        amount: parseFloat(b.amount) || 0,
+        status: b.status === 'Paid' ? 'Paid' : 'Unpaid',
+        updatedAt: parseInt(b.updatedAt, 10) || 0
+      };
+    }
+
+    function mergeTransactions(localList, remoteList, deletedIds) {
+      const map = new Map();
+      remoteList.forEach((r) => {
+        const key = String(r.id);
+        if (!deletedIds.has(key)) map.set(key, r);
+      });
+      localList.forEach((l) => {
+        const key = String(l.id);
+        if (deletedIds.has(key)) return;
+        const normalizedLocal = {
+          ...l,
+          paymentMethod: l.type === 'sale' ? (l.paymentMethod || 'Cash') : l.paymentMethod,
+          updatedAt: parseInt(l.updatedAt, 10) || 0
+        };
+        const remote = map.get(key);
+        if (!remote) {
+          map.set(key, normalizedLocal);
+        } else {
+          const localTs = normalizedLocal.updatedAt;
+          const remoteTs = remote.updatedAt || 0;
+          if (localTs >= remoteTs) {
+            map.set(key, {
+              ...normalizedLocal,
+              time: normalizedLocal.time || remote.time || '',
+              paymentMethod: normalizedLocal.type === 'sale'
+                ? (normalizedLocal.paymentMethod || remote.paymentMethod || 'Cash')
+                : undefined
+            });
+          } else {
+            map.set(key, {
+              ...remote,
+              time: remote.time || normalizedLocal.time || '',
+              paymentMethod: remote.type === 'sale'
+                ? (remote.paymentMethod || normalizedLocal.paymentMethod || 'Cash')
+                : undefined
+            });
+          }
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => Number(a.id) - Number(b.id));
+    }
+
+    function mergeBalances(localList, remoteList, deletedIds) {
+      const map = new Map();
+      remoteList.forEach((r) => {
+        const key = String(r.id);
+        if (!deletedIds.has(key)) map.set(key, r);
+      });
+      localList.forEach((l) => {
+        const key = String(l.id);
+        if (deletedIds.has(key)) return;
+        const localTs = parseInt(l.updatedAt, 10) || 0;
+        const remote = map.get(key);
+        if (!remote || localTs >= (remote.updatedAt || 0)) {
+          map.set(key, { ...l, updatedAt: localTs });
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => Number(a.id) - Number(b.id));
+    }
+
+    async function smartSyncToCloud(showMessages) {
+      const urlInput = document.getElementById('scriptUrlInput');
+      const url = (urlInput ? urlInput.value.trim() : '') || localStorage.getItem('moms_kitchen_sheet_url') || DEFAULT_SCRIPT_URL;
+      if (!url) {
+        if (showMessages) showToast('Enter a Google Apps Script Web App URL first.');
+        return;
+      }
+      if (isSyncInFlight) return;
+      isSyncInFlight = true;
+      localStorage.setItem('moms_kitchen_sheet_url', url);
+      updateSyncBadge('syncing', 'Smart Syncing...');
+
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.status !== 'success') throw new Error('Invalid sheet response');
+
+        const remoteTx = Array.isArray(data.transactions) ? data.transactions.map(normalizeRemoteTransaction) : [];
+        const remoteBal = Array.isArray(data.balances) ? data.balances.map(normalizeRemoteBalance) : [];
+
+        const txDeletedIds = new Set(syncTombstones.filter((t) => t.entityType === 'transaction').map((t) => String(t.id)));
+        const balDeletedIds = new Set(syncTombstones.filter((t) => t.entityType === 'balance').map((t) => String(t.id)));
+
+        appData.transactions = mergeTransactions(appData.transactions, remoteTx, txDeletedIds);
+        appData.balances = mergeBalances(appData.balances, remoteBal, balDeletedIds);
+
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'sync',
+            transactions: appData.transactions,
+            balances: appData.balances
+          })
+        });
+
+        syncTombstones = [];
+        pendingChanges = 0;
+        lastSyncedAt = getCurrentDisplayDateTime();
+        persistLocalOnly();
+        renderAll();
+        updateSyncBadge('synced', 'Synced');
+        if (showMessages) {
+          showToast('Smart Sync complete (Pulled, Merged & Pushed)!');
+          closeModal('spreadsheetModal');
+        }
+      } catch (err) {
+        if (pendingChanges > 0) {
+          updateSyncBadge('pending', `Pending (${pendingChanges})`);
+        } else {
+          updateSyncBadge('error', 'Offline');
+        }
+        updatePendingIndicators();
+        if (showMessages) showToast('Offline — changes kept safely locally. Retry when online.');
+      } finally {
+        isSyncInFlight = false;
+      }
     }
 
     function pullFromCloud() {
@@ -2124,24 +3673,15 @@
         .then((data) => {
           if (data.status === 'success') {
             if (Array.isArray(data.transactions)) {
-              appData.transactions = data.transactions.map((t) => ({
-                ...t,
-                date: normalizeSheetDate(t.date),
-                time: normalizeSheetTime(t.time),
-                qty: parseInt(t.qty, 10) || 1,
-                amount: parseFloat(t.amount) || 0
-              }));
+              appData.transactions = data.transactions.map(normalizeRemoteTransaction);
             }
             if (Array.isArray(data.balances)) {
-              appData.balances = data.balances.map((b) => ({
-                ...b,
-                date: normalizeSheetDate(b.date),
-                qty: parseInt(b.qty, 10) || 1,
-                amount: parseFloat(b.amount) || 0
-              }));
+              appData.balances = data.balances.map(normalizeRemoteBalance);
             }
-            localStorage.setItem('moms_kitchen_transactions', JSON.stringify(appData.transactions));
-            localStorage.setItem('moms_kitchen_balances', JSON.stringify(appData.balances));
+            syncTombstones = [];
+            pendingChanges = 0;
+            lastSyncedAt = getCurrentDisplayDateTime();
+            persistLocalOnly();
             renderAll();
             updateSyncBadge('synced', 'Synced');
             showToast('Loaded latest data from Google Sheet!');
@@ -2152,68 +3692,21 @@
           }
         })
         .catch(() => {
-          updateSyncBadge('error', 'Sync Error');
+          updateSyncBadge('error', 'Offline');
           showToast('Error connecting to Google Sheet.');
         });
     }
 
-    function syncOnRefresh(url) {
-      updateSyncBadge('syncing', 'Syncing...');
-      fetch(url)
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.status === 'success') {
-            const sheetTx = Array.isArray(data.transactions) ? data.transactions.map((t) => ({
-              ...t,
-              date: normalizeSheetDate(t.date),
-              time: normalizeSheetTime(t.time),
-              qty: parseInt(t.qty, 10) || 1,
-              amount: parseFloat(t.amount) || 0
-            })) : [];
-            const sheetBal = Array.isArray(data.balances) ? data.balances.map((b) => ({
-              ...b,
-              date: normalizeSheetDate(b.date),
-              qty: parseInt(b.qty, 10) || 1,
-              amount: parseFloat(b.amount) || 0
-            })) : [];
-
-            if (sheetTx.length > 0 || sheetBal.length > 0) {
-              const sheetTxIds = new Set(sheetTx.map((t) => String(t.id)));
-              const unsyncedTx = appData.transactions.filter((t) => !sheetTxIds.has(String(t.id)));
-              appData.transactions = [...sheetTx, ...unsyncedTx];
-
-              const sheetBalIds = new Set(sheetBal.map((b) => String(b.id)));
-              const unsyncedBal = appData.balances.filter((b) => !sheetBalIds.has(String(b.id)));
-              appData.balances = [...sheetBal, ...unsyncedBal];
-
-              localStorage.setItem('moms_kitchen_transactions', JSON.stringify(appData.transactions));
-              localStorage.setItem('moms_kitchen_balances', JSON.stringify(appData.balances));
-              renderAll();
-
-              if (unsyncedTx.length > 0 || unsyncedBal.length > 0) autoSyncToCloud();
-              else updateSyncBadge('synced', 'Synced');
-            } else if (appData.transactions.length > 0 || appData.balances.length > 0) {
-              autoSyncToCloud();
-            } else {
-              updateSyncBadge('synced', 'Synced');
-            }
-          }
-        })
-        .catch(() => {
-          if (appData.transactions.length > 0 || appData.balances.length > 0) autoSyncToCloud();
-          else updateSyncBadge('error', 'Offline');
-        });
-    }
-
     function exportToCSV() {
-      let csv = 'Type,Date,Time,Name/Product,Quantity,Amount/Status\n';
+      let csv = 'Type,Date,Time,Payment Method,Name/Product,Quantity,Amount/Status\n';
       appData.transactions.forEach((t) => {
         const safeProduct = String(t.product || '').replace(/"/g, '""');
-        csv += `${t.type},${t.date},${t.time || ''},"${safeProduct}",${t.qty},${t.amount}\n`;
+        const method = t.type === 'sale' ? (t.paymentMethod || 'Cash') : (t.category || '');
+        csv += `${t.type},${t.date},${t.time || ''},"${method}","${safeProduct}",${t.qty},${t.amount}\n`;
       });
       appData.balances.forEach((b) => {
         const safeDesc = `${b.name} - ${b.product}`.replace(/"/g, '""');
-        csv += `Balance,${b.date},,"${safeDesc}",${b.qty},${b.amount} (${b.status})\n`;
+        csv += `Balance,${b.date},,"Tab","${safeDesc}",${b.qty},${b.amount} (${b.status})\n`;
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -2229,11 +3722,16 @@
     }
 
     // --- INIT ---
+    window.addEventListener('online', () => {
+      if (pendingChanges > 0) smartSyncToCloud(false);
+    });
+
     window.addEventListener('DOMContentLoaded', () => {
       const todayStr = getTodayString();
       document.getElementById('currentDateDisplay').textContent = new Date().toLocaleDateString('en-US', {
         weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'
       });
+      document.getElementById('dailyReportDatePicker').value = todayStr;
       document.getElementById('summaryMonthPicker').value = todayStr.substring(0, 7);
 
       const savedUrl = localStorage.getItem('moms_kitchen_sheet_url') || DEFAULT_SCRIPT_URL;
@@ -2242,8 +3740,12 @@
         localStorage.setItem('moms_kitchen_sheet_url', DEFAULT_SCRIPT_URL);
       }
 
+      if (pendingChanges > 0) {
+        updateSyncBadge('pending', `Pending (${pendingChanges})`);
+      }
+
       renderAll();
-      if (savedUrl) syncOnRefresh(savedUrl);
+      if (savedUrl) smartSyncToCloud(false);
 
       if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
